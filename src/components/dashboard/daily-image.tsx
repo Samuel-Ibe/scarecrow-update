@@ -4,37 +4,23 @@
 import React, { useActionState, useEffect, useState, useTransition } from 'react';
 import Image from 'next/image';
 import { generateDailyBriefingAction, generateDashboardImageAction } from '@/lib/actions';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { AlertCircle, Image as ImageIcon, Sparkles } from 'lucide-react';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { AlertCircle, Image as ImageIcon, Sparkles, Loader2 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { Skeleton } from '../ui/skeleton';
 import { Button } from '../ui/button';
 
-type ImageState = {
-  message: string | null;
-  imageUrl?: string | null;
-};
-
 export default function DailyImage() {
   const [briefingState, generateBriefing] = useActionState(generateDailyBriefingAction, { message: null, result: null });
-  const [imageState, setImageState] = useState<ImageState>({ message: null, imageUrl: null });
-  const [isLoading, setIsLoading] = useState(true);
-  const [isPending, startTransition] = useTransition();
-
+  const [imageState, setImageState] = useState<{ message: string | null, imageUrl?: string | null }>({ message: null, imageUrl: null });
+  const [isGenerating, setIsGenerating] = useState(false);
+  
   const fallbackImageUrl = 'https://picsum.photos/seed/agritech/1280/720';
-
-  useEffect(() => {
-    // Automatically generate briefing on component load, wrapped in a transition.
-    startTransition(() => {
-      generateBriefing(new FormData());
-    });
-  }, [generateBriefing]);
 
   useEffect(() => {
     // When briefing is successfully generated, automatically generate the image
     if (briefingState.result?.weather.summary) {
       const generateImage = async () => {
-        setIsLoading(true);
         const formData = new FormData();
         formData.append('prompt', briefingState.result.weather.summary);
         try {
@@ -49,42 +35,29 @@ export default function DailyImage() {
              console.error("An unexpected error occurred during image generation, using fallback.", error);
              setImageState({ message: null, imageUrl: fallbackImageUrl });
         }
-        setIsLoading(false);
+        setIsGenerating(false);
       };
       generateImage();
-    } else if (!isPending && briefingState.message) {
+    } else if (briefingState.message) {
         // Handle case where briefing generation fails
         console.error("Briefing generation failed, using fallback image.", briefingState.message);
         setImageState({ message: null, imageUrl: fallbackImageUrl });
-        setIsLoading(false);
-    } else if (!isPending && !briefingState.result) {
-        // Initial load or other non-error states before briefing is ready
-        setIsLoading(true);
+        setIsGenerating(false);
     }
-  }, [briefingState.result, briefingState.message, isPending]);
-
-  const handleRegenerate = () => {
-    setIsLoading(true);
-    startTransition(() => {
-        generateBriefing(new FormData());
-    });
-  };
+  }, [briefingState.result, briefingState.message]);
   
-  const isGenerating = isLoading || isPending;
+  const handleGenerate = () => {
+    setIsGenerating(true);
+    generateBriefing(new FormData());
+  };
 
   return (
     <Card className="h-full flex flex-col">
       <CardHeader>
-        <div className="flex justify-between items-center">
           <div>
             <CardTitle>Picture of the Day</CardTitle>
             <CardDescription>An AI-generated image based on the daily weather forecast.</CardDescription>
           </div>
-          <Button onClick={handleRegenerate} disabled={isGenerating} variant="outline" size="sm">
-            <Sparkles className="mr-2 h-4 w-4" />
-            Regenerate
-          </Button>
-        </div>
       </CardHeader>
       <CardContent className="flex-grow flex items-center justify-center">
         {isGenerating ? (
@@ -102,15 +75,21 @@ export default function DailyImage() {
           </div>
         ) : (
           <div className="flex h-full min-h-[250px] w-full items-center justify-center rounded-lg border border-dashed">
-            <div className="text-center text-muted-foreground">
+            <div className="text-center text-muted-foreground p-4">
                 <>
                   <ImageIcon className="mx-auto h-12 w-12" />
-                  <p className="mt-2">Image will be generated based on the daily briefing.</p>
+                  <p className="mt-2">Click below to generate the picture of the day.</p>
                 </>
             </div>
           </div>
         )}
       </CardContent>
+      <CardFooter>
+        <Button onClick={handleGenerate} disabled={isGenerating} className="w-full">
+            {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+            {isGenerating ? 'Generating...' : 'Generate Picture of the Day'}
+        </Button>
+      </CardFooter>
     </Card>
   );
 }
