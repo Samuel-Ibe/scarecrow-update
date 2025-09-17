@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useActionState, useEffect, useState } from 'react';
+import React, { useActionState, useEffect, useState, useTransition } from 'react';
 import Image from 'next/image';
 import { generateDailyBriefingAction, generateDashboardImageAction } from '@/lib/actions';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,11 +19,15 @@ export default function DailyImage() {
   const [briefingState, generateBriefing] = useActionState(generateDailyBriefingAction, { message: null, result: null });
   const [imageState, setImageState] = useState<ImageState>({ message: null, imageUrl: null });
   const [isLoading, setIsLoading] = useState(false);
+  const [isPending, startTransition] = useTransition();
+
 
   useEffect(() => {
-    // Automatically generate briefing on component load
-    generateBriefing(new FormData());
-  }, []);
+    // Automatically generate briefing on component load, wrapped in a transition.
+    startTransition(() => {
+      generateBriefing(new FormData());
+    });
+  }, [generateBriefing]);
 
   useEffect(() => {
     // When briefing is successfully generated, automatically generate the image
@@ -49,8 +53,12 @@ export default function DailyImage() {
   }, [briefingState.result]);
 
   const handleRegenerate = () => {
-    generateBriefing(new FormData());
+    startTransition(() => {
+        generateBriefing(new FormData());
+    });
   };
+  
+  const isGenerating = isLoading || isPending;
 
   return (
     <Card className="h-full flex flex-col">
@@ -60,14 +68,14 @@ export default function DailyImage() {
             <CardTitle>Picture of the Day</CardTitle>
             <CardDescription>An AI-generated image based on the daily weather forecast.</CardDescription>
           </div>
-          <Button onClick={handleRegenerate} disabled={isLoading} variant="outline" size="sm">
+          <Button onClick={handleRegenerate} disabled={isGenerating} variant="outline" size="sm">
             <Sparkles className="mr-2 h-4 w-4" />
             Regenerate
           </Button>
         </div>
       </CardHeader>
       <CardContent className="flex-grow flex items-center justify-center">
-        {isLoading ? (
+        {isGenerating ? (
           <Skeleton className="w-full h-full aspect-video" />
         ) : imageState.imageUrl ? (
           <div className="relative w-full aspect-video rounded-md overflow-hidden">
@@ -101,3 +109,4 @@ export default function DailyImage() {
     </Card>
   );
 }
+
