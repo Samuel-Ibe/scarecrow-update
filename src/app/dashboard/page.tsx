@@ -7,7 +7,7 @@ import RecentAlerts from "@/components/dashboard/recent-alerts";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import DailyBriefing from "@/components/dashboard/daily-briefing";
-import BirdActivityPredictor from "@/components/dashboard/bird-activity-predictor";
+import DailyImage from "@/components/dashboard/daily-image";
 
 export default function DashboardPage() {
   return (
@@ -22,19 +22,17 @@ export default function DashboardPage() {
       </Suspense>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-1">
+        <div className="lg:col-span-2">
            <Suspense fallback={<Skeleton className="h-[450px] w-full" />}>
+            <DailyImage />
+          </Suspense>
+        </div>
+        <div className="lg:col-span-1 space-y-8">
+          <Suspense fallback={<Skeleton className="h-[450px] w-full" />}>
             <DailyBriefing />
           </Suspense>
-        </div>
-        <div className="lg:col-span-1">
           <Suspense fallback={<Skeleton className="h-[450px] w-full" />}>
             <RecentAlerts />
-          </Suspense>
-        </div>
-        <div className="lg:col-span-1">
-           <Suspense fallback={<Skeleton className="h-[450px] w-full" />}>
-            <BirdActivityPredictor />
           </Suspense>
         </div>
       </div>

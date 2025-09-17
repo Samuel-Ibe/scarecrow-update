@@ -5,12 +5,14 @@ import { getWeatherSummary } from "@/ai/flows/weather-summary-flow";
 import { predictBirdActivity } from "@/ai/flows/predict-bird-activity";
 import { generateDailyBriefing } from "@/ai/flows/generate-daily-briefing-flow";
 import { askFarmAssistant } from "@/ai/flows/ask-farm-assistant-flow";
+import { generateDashboardImage } from "@/ai/flows/generate-dashboard-image-flow";
 import { mockDetectionFrequency } from "./mock-data";
 
 type FormState = {
     message: string | null;
     result?: any;
     history?: any[];
+    imageUrl?: string | null;
 };
 
 // A mock function to get the user's configured farm location.
@@ -98,4 +100,18 @@ export async function askFarmAssistantAction(
       console.error(e);
       return { message: e.message || "An unexpected error occurred.", history: newHistory };
     }
+}
+
+export async function generateDashboardImageAction(formData: FormData): Promise<{message: string | null, imageUrl?: string | null}> {
+  const prompt = formData.get('prompt') as string;
+  if (!prompt) {
+    return { message: "A prompt is required to generate an image." };
+  }
+  try {
+    const result = await generateDashboardImage({ prompt });
+    return { message: null, imageUrl: result.imageDataUri };
+  } catch (e: any) {
+    console.error(e);
+    return { message: e.message || "An unexpected error occurred while generating the image." };
+  }
 }
