@@ -17,12 +17,12 @@ export default function DashboardPage() {
         description="An overview of your farm's status and bird activity."
       />
 
-      <Suspense fallback={<Skeleton className="h-24 w-full" />}>
-        <HealthCards />
-      </Suspense>
-
       <Suspense fallback={<Skeleton className="h-[250px] w-full" />}>
         <DailyBriefing />
+      </Suspense>
+
+      <Suspense fallback={<Skeleton className="h-24 w-full" />}>
+        <HealthCards />
       </Suspense>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
