@@ -144,7 +144,7 @@ export default function SettingsPage() {
       <Card>
         <CardContent className="pt-6 flex flex-col items-center text-center sm:flex-row sm:text-left sm:items-center gap-6">
           <Avatar className="h-24 w-24">
-            <AvatarImage src="https://picsum.photos/seed/farmer/100/100" alt="User avatar" data-ai-hint="person portrait" />
+            <AvatarImage src="https://picsum.photos/seed/scarecrow/100/100" alt="User avatar" data-ai-hint="scarecrow" />
             <AvatarFallback>
               <User className="h-12 w-12" />
             </AvatarFallback>

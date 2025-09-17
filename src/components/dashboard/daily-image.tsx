@@ -16,7 +16,7 @@ export default function DailyImage() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  const fallbackImageUrl = 'https://picsum.photos/seed/farmland/1280/720';
+  const fallbackImageUrl = 'https://picsum.photos/seed/scarecrow/1280/720';
 
   useEffect(() => {
     if (isPending) return;
@@ -47,7 +47,7 @@ export default function DailyImage() {
         setImageState({ message: null, imageUrl: fallbackImageUrl });
         setIsGenerating(false);
     }
-  }, [briefingState, isPending]);
+  }, [briefingState, isPending, fallbackImageUrl]);
   
   const handleGenerate = () => {
     setIsGenerating(true);
@@ -75,7 +75,7 @@ export default function DailyImage() {
               fill
               className="object-cover"
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-              data-ai-hint="agriculture"
+              data-ai-hint="scarecrow agriculture"
             />
           </div>
         ) : (
