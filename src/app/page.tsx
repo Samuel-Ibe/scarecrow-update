@@ -34,7 +34,7 @@ export default function LandingPage() {
   return (
     <div className="relative flex flex-col min-h-screen w-full">
         <Image
-          src="https://picsum.photos/seed/agritech/1200/800"
+          src="https://picsum.photos/seed/farmrobot/1200/800"
           alt="Smart farm background"
           fill
           className="object-cover -z-10 brightness-50"
