@@ -8,6 +8,7 @@ import { useAuth } from '@/context/auth-context';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
+import imageData from '@/lib/placeholder-images.json';
 
 function LoadingScreen() {
     return (
@@ -34,11 +35,11 @@ export default function LandingPage() {
   return (
     <div className="relative flex flex-col min-h-screen w-full">
         <Image
-          src="https://picsum.photos/seed/farmland/1200/800"
+          src={imageData.agritech}
           alt="Smart farm background"
           fill
           className="object-cover -z-10 brightness-50"
-          data-ai-hint="farmland"
+          data-ai-hint="agriculture automation"
         />
 
         <div className="flex flex-col flex-grow items-center justify-center text-center p-6 text-white">

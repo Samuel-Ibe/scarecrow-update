@@ -9,6 +9,7 @@ import { AlertCircle, Image as ImageIcon, Sparkles, Loader2 } from 'lucide-react
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { Skeleton } from '../ui/skeleton';
 import { Button } from '../ui/button';
+import imageData from '@/lib/placeholder-images.json';
 
 export default function DailyImage() {
   const [briefingState, generateBriefing] = useActionState(generateDailyBriefingAction, { message: null, result: null });
@@ -16,7 +17,7 @@ export default function DailyImage() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  const fallbackImageUrl = 'https://picsum.photos/seed/farmland/1280/720';
+  const fallbackImageUrl = imageData.agritech;
 
   useEffect(() => {
     if (isPending) return;
@@ -47,7 +48,7 @@ export default function DailyImage() {
         setImageState({ message: null, imageUrl: fallbackImageUrl });
         setIsGenerating(false);
     }
-  }, [briefingState, isPending]);
+  }, [briefingState, isPending, fallbackImageUrl]);
   
   const handleGenerate = () => {
     setIsGenerating(true);
@@ -75,7 +76,7 @@ export default function DailyImage() {
               fill
               className="object-cover"
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-              data-ai-hint="farmland"
+              data-ai-hint="agritech"
             />
           </div>
         ) : (

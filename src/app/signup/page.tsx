@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2 } from 'lucide-react';
+import imageData from '@/lib/placeholder-images.json';
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -89,12 +90,12 @@ export default function SignUpPage() {
       </div>
        <div className="hidden bg-muted lg:block">
         <Image
-          src="https://picsum.photos/seed/farmland-harvest/1200/1800"
+          src={imageData.agritech}
           alt="Image"
           width="1200"
           height="1800"
           className="h-full w-full object-cover dark:brightness-[0.3]"
-          data-ai-hint="farmland harvest"
+          data-ai-hint="agriculture automation"
         />
       </div>
     </div>

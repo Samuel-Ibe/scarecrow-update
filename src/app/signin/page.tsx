@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2 } from 'lucide-react';
+import imageData from '@/lib/placeholder-images.json';
 
 export default function SignInPage() {
   const router = useRouter();
@@ -104,12 +105,12 @@ export default function SignInPage() {
       </div>
       <div className="hidden bg-muted lg:block">
         <Image
-          src="https://picsum.photos/seed/farmland-field/1200/1800"
+          src={imageData.agritech}
           alt="Image"
           width="1200"
           height="1800"
           className="h-full w-full object-cover dark:brightness-[0.3]"
-          data-ai-hint="farmland"
+          data-ai-hint="agriculture automation"
         />
       </div>
     </div>

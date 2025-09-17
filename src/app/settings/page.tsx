@@ -30,6 +30,7 @@ import { useAuth } from "@/context/auth-context";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
+import imageData from '@/lib/placeholder-images.json';
 
 export default function SettingsPage() {
   const { user, logout, updateUser, loading } = useAuth();
@@ -144,7 +145,7 @@ export default function SettingsPage() {
       <Card>
         <CardContent className="pt-6 flex flex-col items-center text-center sm:flex-row sm:text-left sm:items-center gap-6">
           <Avatar className="h-24 w-24">
-            <AvatarImage src="https://picsum.photos/seed/farmland-profile/100/100" alt="User avatar" data-ai-hint="farmland profile" />
+            <AvatarImage src={imageData.agritech} alt="User avatar" data-ai-hint="agritech profile" />
             <AvatarFallback>
               <User className="h-12 w-12" />
             </AvatarFallback>

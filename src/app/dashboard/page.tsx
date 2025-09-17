@@ -9,16 +9,17 @@ import Image from 'next/image';
 import { Skeleton } from "@/components/ui/skeleton";
 import DailyBriefing from "@/components/dashboard/daily-briefing";
 import DailyImage from "@/components/dashboard/daily-image";
+import imageData from '@/lib/placeholder-images.json';
 
 export default function DashboardPage() {
   return (
     <div className="relative flex flex-col min-h-full -m-4 sm:-m-6 lg:-m-8">
        <Image
-          src="https://picsum.photos/seed/farmland-view/1920/1080"
+          src={imageData.agritech}
           alt="Smart farm background"
           fill
           className="object-cover -z-10 brightness-[0.2]"
-          data-ai-hint="farmland view"
+          data-ai-hint="agritech background"
         />
 
       <div className="relative z-10 flex flex-col gap-8 p-4 sm:p-6 lg:p-8 text-white">

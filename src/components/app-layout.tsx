@@ -24,6 +24,7 @@ import { useAuth } from '@/context/auth-context';
 import type { User as AuthUser } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { ThemeSwitcher } from './theme-switcher';
+import imageData from '@/lib/placeholder-images.json';
 
 const navItems = [
   { href: '/dashboard', icon: LayoutGrid, label: 'Dashboard' },
@@ -198,7 +199,7 @@ function AppSidebar({ user }: { user: AuthUser | null }) {
             >
               <Link href="/settings">
                 <Avatar className="size-9">
-                  <AvatarImage src="https://picsum.photos/seed/farmland-profile/100/100" data-ai-hint="farmland profile" alt={user?.name ?? ''} />
+                  <AvatarImage src={imageData.agritech} data-ai-hint="agritech profile" alt={user?.name ?? ''} />
                   <AvatarFallback>{user?.name?.[0].toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <div className="ml-2 flex flex-col group-data-[collapsible=icon]:hidden">
