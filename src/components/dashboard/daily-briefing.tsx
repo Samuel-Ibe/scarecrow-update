@@ -27,13 +27,13 @@ export default function DailyBriefing() {
   const { pending } = useFormStatus();
 
   return (
-    <Card>
-      <form action={dispatch}>
+    <Card className="h-full">
+      <form action={dispatch} className="flex flex-col h-full">
         <CardHeader>
           <CardTitle>Daily Farm Briefing</CardTitle>
           <CardDescription>Get a personalized, AI-powered summary of today's conditions.</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex-grow">
           {pending ? (
             <div className="space-y-4">
                 <div className="flex items-start gap-4">
