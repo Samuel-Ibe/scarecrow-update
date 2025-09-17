@@ -22,72 +22,44 @@ export default function LandingPage() {
   const router = useRouter();
 
   useEffect(() => {
-    // If the user is already logged in, redirect them straight to the dashboard.
     if (!loading && user) {
       router.replace('/dashboard');
     }
   }, [user, loading, router]);
 
-  // While checking auth status, or if the user is found, show a loader
   if (loading || user) {
     return <LoadingScreen />;
   }
   
-  // If not loading and no user, show the landing page.
   return (
-    <div className="flex flex-col h-screen bg-background text-white p-6">
-      <div className="flex-grow flex flex-col justify-center">
-        <div className="grid grid-cols-2 gap-2 mb-8">
-            <Image
-                src="https://placehold.co/400x400.png"
-                width={200}
-                height={200}
-                alt="Agriculture technology"
-                className="rounded-lg border-2 border-primary/50"
-                data-ai-hint="agriculture technology"
-            />
-            <Image
-                src="https://placehold.co/400x400.png"
-                width={200}
-                height={200}
-                alt="Wheat analysis"
-                className="rounded-lg border-2 border-blue-500/50"
-                data-ai-hint="wheat analysis"
-            />
-            <Image
-                src="https://placehold.co/400x400.png"
-                width={200}
-                height={200}
-                alt="Farmer with tablet"
-                className="rounded-lg border-2 border-blue-500/50"
-                data-ai-hint="farmer tablet"
-            />
-            <Image
-                src="https://placehold.co/400x400.png"
-                width={200}
-                height={200}
-                alt="Smart farm"
-                className="rounded-lg border-2 border-primary/50"
-                data-ai-hint="smart farm"
-            />
-        </div>
+    <div className="relative flex flex-col min-h-screen w-full">
+        <Image
+          src="https://picsum.photos/seed/farmtech/1200/800"
+          alt="Smart farm background"
+          fill
+          className="object-cover -z-10 brightness-50"
+          data-ai-hint="smart farm"
+        />
 
-        <div className="text-center">
-            <h1 className="text-4xl font-bold mb-2">Get Started</h1>
-            <p className="text-muted-foreground mb-10">
-                Protect Your farm anywhere and all the time.
+        <div className="flex flex-col flex-grow items-center justify-center text-center p-6 text-white">
+            <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-4 drop-shadow-lg">
+                Farm Sentinel
+            </h1>
+            <p className="max-w-2xl text-lg md:text-xl text-neutral-200 mb-10 drop-shadow-md">
+                AI-powered insights for modern agriculture. Monitor your crops, detect pests, and protect your harvest with intelligent automation.
             </p>
+            <div className="flex flex-col sm:flex-row gap-4">
+                 <Button asChild size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold py-6 px-8 rounded-xl text-lg">
+                    <Link href="/signin">Get Started</Link>
+                </Button>
+                 <Button asChild variant="outline" size="lg" className="bg-transparent border-2 border-white text-white hover:bg-white/10 font-bold py-6 px-8 rounded-xl text-lg">
+                    <Link href="/signup">Create Account</Link>
+                </Button>
+            </div>
         </div>
-      </div>
-
-      <div className="flex flex-col gap-4">
-        <Button asChild size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold py-6 rounded-xl">
-            <Link href="/signin">Sign In</Link>
-        </Button>
-        <Button asChild variant="outline" size="lg" className="border-blue-500 text-white hover:bg-blue-500/10 hover:text-white font-bold py-6 rounded-xl">
-            <Link href="/signup">Create an account</Link>
-        </Button>
-      </div>
+        <footer className="w-full text-center p-4 text-white/50 text-sm">
+            © 2024 Farm Sentinel. All Rights Reserved.
+        </footer>
     </div>
   );
 }
