@@ -145,7 +145,7 @@ export default function AlertsTable() {
                             <Button variant="outline" size="sm">View</Button>
                          </PopoverTrigger>
                          <PopoverContent className="w-80">
-                            <Image src={alert.photoUrl} width={600} height={400} alt={`Alert photo from ${alert.nodeId}`} className="rounded-md" data-ai-hint="agritech automation"/>
+                            <Image src={alert.photoUrl} width={600} height={400} alt={`Alert photo from ${alert.nodeId}`} className="rounded-md" data-ai-hint="farmland"/>
                          </PopoverContent>
                        </Popover>
                     ) : (

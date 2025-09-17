@@ -34,11 +34,11 @@ export default function LandingPage() {
   return (
     <div className="relative flex flex-col min-h-screen w-full">
         <Image
-          src="https://picsum.photos/seed/agritech/1200/800"
+          src="https://picsum.photos/seed/farmland/1200/800"
           alt="Smart farm background"
           fill
           className="object-cover -z-10 brightness-50"
-          data-ai-hint="agritech automation"
+          data-ai-hint="farmland"
         />
 
         <div className="flex flex-col flex-grow items-center justify-center text-center p-6 text-white">
