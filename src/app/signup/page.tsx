@@ -89,12 +89,12 @@ export default function SignUpPage() {
       </div>
        <div className="hidden bg-muted lg:block">
         <Image
-          src="https://picsum.photos/seed/farmsignup/1200/1800"
+          src="https://picsum.photos/seed/farmdata/1200/1800"
           alt="Image"
           width="1200"
           height="1800"
           className="h-full w-full object-cover dark:brightness-[0.3]"
-          data-ai-hint="wheat analysis"
+          data-ai-hint="agritech data"
         />
       </div>
     </div>

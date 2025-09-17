@@ -21,7 +21,7 @@ export default function DailyImage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isPending, startTransition] = useTransition();
 
-  const fallbackImageUrl = 'https://picsum.photos/seed/farmland/1280/720';
+  const fallbackImageUrl = 'https://picsum.photos/seed/agritech/1280/720';
 
   useEffect(() => {
     // Automatically generate briefing on component load, wrapped in a transition.
@@ -97,7 +97,7 @@ export default function DailyImage() {
               fill
               className="object-cover"
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-              data-ai-hint="farm landscape"
+              data-ai-hint="agritech landscape"
             />
           </div>
         ) : (

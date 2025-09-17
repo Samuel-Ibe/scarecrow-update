@@ -104,12 +104,12 @@ export default function SignInPage() {
       </div>
       <div className="hidden bg-muted lg:block">
         <Image
-          src="https://picsum.photos/seed/farmsignin/1200/1800"
+          src="https://picsum.photos/seed/agrisensor/1200/1800"
           alt="Image"
           width="1200"
           height="1800"
           className="h-full w-full object-cover dark:brightness-[0.3]"
-          data-ai-hint="agriculture technology"
+          data-ai-hint="agritech sensor"
         />
       </div>
     </div>
