@@ -18,9 +18,10 @@ type ImageState = {
 export default function DailyImage() {
   const [briefingState, generateBriefing] = useActionState(generateDailyBriefingAction, { message: null, result: null });
   const [imageState, setImageState] = useState<ImageState>({ message: null, imageUrl: null });
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [isPending, startTransition] = useTransition();
 
+  const fallbackImageUrl = 'https://picsum.photos/seed/farmland/1280/720';
 
   useEffect(() => {
     // Automatically generate briefing on component load, wrapped in a transition.
@@ -41,18 +42,29 @@ export default function DailyImage() {
             if (result.imageUrl) {
                 setImageState({ message: null, imageUrl: result.imageUrl });
             } else {
-                setImageState({ message: result.message || "Failed to generate image.", imageUrl: null });
+                console.warn("AI image generation failed, using fallback.", result.message);
+                setImageState({ message: null, imageUrl: fallbackImageUrl });
             }
         } catch (error: any) {
-             setImageState({ message: error.message || "An unexpected error occurred.", imageUrl: null });
+             console.error("An unexpected error occurred during image generation, using fallback.", error);
+             setImageState({ message: null, imageUrl: fallbackImageUrl });
         }
         setIsLoading(false);
       };
       generateImage();
+    } else if (!isPending && briefingState.message) {
+        // Handle case where briefing generation fails
+        console.error("Briefing generation failed, using fallback image.", briefingState.message);
+        setImageState({ message: null, imageUrl: fallbackImageUrl });
+        setIsLoading(false);
+    } else if (!isPending && !briefingState.result) {
+        // Initial load or other non-error states before briefing is ready
+        setIsLoading(true);
     }
-  }, [briefingState.result]);
+  }, [briefingState.result, briefingState.message, isPending]);
 
   const handleRegenerate = () => {
+    setIsLoading(true);
     startTransition(() => {
         generateBriefing(new FormData());
     });
@@ -76,32 +88,25 @@ export default function DailyImage() {
       </CardHeader>
       <CardContent className="flex-grow flex items-center justify-center">
         {isGenerating ? (
-          <Skeleton className="w-full h-full aspect-video" />
+          <Skeleton className="w-full h-full min-h-[250px] aspect-video" />
         ) : imageState.imageUrl ? (
           <div className="relative w-full aspect-video rounded-md overflow-hidden">
             <Image
               src={imageState.imageUrl}
-              alt="AI-generated dashboard image"
+              alt="AI-generated or fallback dashboard image"
               fill
               className="object-cover"
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+              data-ai-hint="farm landscape"
             />
           </div>
         ) : (
           <div className="flex h-full min-h-[250px] w-full items-center justify-center rounded-lg border border-dashed">
             <div className="text-center text-muted-foreground">
-              {briefingState.message || imageState.message ? (
-                <Alert variant="destructive" className="text-left">
-                  <AlertCircle className="h-4 w-4" />
-                  <AlertTitle>Error</AlertTitle>
-                  <AlertDescription>{briefingState.message || imageState.message}</AlertDescription>
-                </Alert>
-              ) : (
                 <>
                   <ImageIcon className="mx-auto h-12 w-12" />
-                  <p className="mt-2">Generating today's image...</p>
+                  <p className="mt-2">Image will be generated based on the daily briefing.</p>
                 </>
-              )}
             </div>
           </div>
         )}
@@ -109,4 +114,3 @@ export default function DailyImage() {
     </Card>
   );
 }
-
