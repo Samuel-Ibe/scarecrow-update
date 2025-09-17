@@ -14,10 +14,13 @@ export default function DailyImage() {
   const [briefingState, generateBriefing] = useActionState(generateDailyBriefingAction, { message: null, result: null });
   const [imageState, setImageState] = useState<{ message: string | null, imageUrl?: string | null }>({ message: null, imageUrl: null });
   const [isGenerating, setIsGenerating] = useState(false);
-  
+  const [isPending, startTransition] = useTransition();
+
   const fallbackImageUrl = 'https://picsum.photos/seed/agritech/1280/720';
 
   useEffect(() => {
+    if (isPending) return;
+
     // When briefing is successfully generated, automatically generate the image
     if (briefingState.result?.weather.summary) {
       const generateImage = async () => {
@@ -44,11 +47,13 @@ export default function DailyImage() {
         setImageState({ message: null, imageUrl: fallbackImageUrl });
         setIsGenerating(false);
     }
-  }, [briefingState.result, briefingState.message]);
+  }, [briefingState, isPending]);
   
   const handleGenerate = () => {
     setIsGenerating(true);
-    generateBriefing(new FormData());
+    startTransition(() => {
+      generateBriefing(new FormData());
+    });
   };
 
   return (
@@ -70,7 +75,7 @@ export default function DailyImage() {
               fill
               className="object-cover"
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-              data-ai-hint="agritech landscape"
+              data-ai-hint="agriculture automation"
             />
           </div>
         ) : (

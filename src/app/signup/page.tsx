@@ -94,7 +94,7 @@ export default function SignUpPage() {
           width="1200"
           height="1800"
           className="h-full w-full object-cover dark:brightness-[0.3]"
-          data-ai-hint="agritech data"
+          data-ai-hint="automation data"
         />
       </div>
     </div>

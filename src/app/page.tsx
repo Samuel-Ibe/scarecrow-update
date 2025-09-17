@@ -38,7 +38,7 @@ export default function LandingPage() {
           alt="Smart farm background"
           fill
           className="object-cover -z-10 brightness-50"
-          data-ai-hint="agritech drone"
+          data-ai-hint="automation agriculture"
         />
 
         <div className="flex flex-col flex-grow items-center justify-center text-center p-6 text-white">
