@@ -198,7 +198,7 @@ function AppSidebar({ user }: { user: AuthUser | null }) {
             >
               <Link href="/settings">
                 <Avatar className="size-9">
-                  <AvatarImage src="https://placehold.co/100x100.png" data-ai-hint="person portrait" alt={user?.name ?? ''} />
+                  <AvatarImage src="https://picsum.photos/seed/farmer/100/100" data-ai-hint="person portrait" alt={user?.name ?? ''} />
                   <AvatarFallback>{user?.name?.[0].toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <div className="ml-2 flex flex-col group-data-[collapsible=icon]:hidden">

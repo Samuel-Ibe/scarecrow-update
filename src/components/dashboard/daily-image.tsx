@@ -16,7 +16,7 @@ export default function DailyImage() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  const fallbackImageUrl = 'https://picsum.photos/seed/agritech/1280/720';
+  const fallbackImageUrl = 'https://picsum.photos/seed/farmland/1280/720';
 
   useEffect(() => {
     if (isPending) return;
@@ -75,7 +75,7 @@ export default function DailyImage() {
               fill
               className="object-cover"
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-              data-ai-hint="agriculture automation"
+              data-ai-hint="agriculture"
             />
           </div>
         ) : (
