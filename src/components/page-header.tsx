@@ -5,9 +5,9 @@ type PageHeaderProps = {
 
 export function PageHeader({ title, description }: PageHeaderProps) {
   return (
-    <div className="flex flex-col gap-1">
-      <h1 className="text-3xl font-bold tracking-tight font-headline">{title}</h1>
-      {description && <p className="text-muted-foreground">{description}</p>}
+    <div className="flex flex-col gap-1 text-shadow-lg">
+      <h1 className="text-3xl font-bold tracking-tight font-headline text-white drop-shadow-md">{title}</h1>
+      {description && <p className="text-neutral-300 drop-shadow-sm">{description}</p>}
     </div>
   );
 }

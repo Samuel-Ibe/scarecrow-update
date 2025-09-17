@@ -6,7 +6,7 @@
   :root {
     --background: 0 0% 100%;
     --foreground: 222.2 84% 4.9%;
-    --card: 0 0% 100%;
+    --card: 0 0% 100% / 0.8;
     --card-foreground: 222.2 84% 4.9%;
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
@@ -20,7 +20,7 @@
     --accent-foreground: 210 40% 98%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
+    --border: 214.3 31.8% 91.4% / 0.5;
     --input: 214.3 31.8% 91.4%;
     --ring: 151 83% 40%;
     --chart-1: 190 85% 55%;
@@ -34,7 +34,7 @@
   .dark {
     --background: 224 71% 4%;
     --foreground: 210 40% 98%;
-    --card: 220 45% 9%;
+    --card: 220 45% 9% / 0.6;
     --card-foreground: 210 40% 98%;
     --popover: 224 71% 4%;
     --popover-foreground: 210 40% 98%;
@@ -48,7 +48,7 @@
     --accent-foreground: 210 40% 98%;
     --destructive: 0 63% 31%;
     --destructive-foreground: 210 40% 98%;
-    --border: 217 33% 20%;
+    --border: 217 33% 20% / 0.5;
     --input: 217 33% 22%;
     --ring: 151 83% 40%;
     --chart-1: 190 85% 55%;
@@ -65,5 +65,16 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  
+  .dark .text-muted-foreground {
+    color: hsl(215 20% 80%);
+  }
+
+  .dark .bg-muted\/50 {
+    background-color: hsla(var(--muted), 0.2);
+  }
+  .dark .hover\:bg-muted\/50:hover {
+      background-color: hsla(var(--muted), 0.4);
   }
 }
