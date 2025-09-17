@@ -34,11 +34,11 @@ export const mockNodes: Node[] = generateMockNodes(12);
 
 export const mockAlerts: Alert[] = [
   { id: 'A001', nodeId: 'FS-N001', timestamp: subMinutes(now, 15).toISOString(), severity: 'low' },
-  { id: 'A002', nodeId: 'FS-N002', timestamp: subHours(now, 1).toISOString(), severity: 'medium', photoUrl: 'https://picsum.photos/seed/scarecrow/600/400' },
+  { id: 'A002', nodeId: 'FS-N002', timestamp: subHours(now, 1).toISOString(), severity: 'medium', photoUrl: 'https://picsum.photos/seed/agritech-drone/600/400' },
   { id: 'A003', nodeId: 'FS-N004', timestamp: subHours(now, 3).toISOString(), severity: 'high' },
   { id: 'A004', nodeId: 'FS-N001', timestamp: subDays(now, 1).toISOString(), severity: 'medium' },
   { id: 'A005', nodeId: 'FS-N003', timestamp: subDays(now, 1).toISOString(), severity: 'low' },
-  { id: 'A006', nodeId: 'FS-N002', timestamp: subDays(now, 2).toISOString(), severity: 'high', photoUrl: 'https://picsum.photos/seed/agriculture/600/400' },
+  { id: 'A006', nodeId: 'FS-N002', timestamp: subDays(now, 2).toISOString(), severity: 'high', photoUrl: 'https://picsum.photos/seed/agriculture-automation/600/400' },
   { id: 'A007', nodeId: 'FS-N006', timestamp: subMinutes(now, 5).toISOString(), severity: 'high' },
 ];
 
