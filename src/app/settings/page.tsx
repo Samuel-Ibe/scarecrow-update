@@ -36,6 +36,7 @@ export default function SettingsPage() {
   const { user, logout, updateUser, loading } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
+  const isAdmin = user?.role === 'admin';
 
   const [isEditingPersonalInfo, setIsEditingPersonalInfo] = useState(false);
   const [personalInfo, setPersonalInfo] = useState({
@@ -210,12 +211,14 @@ export default function SettingsPage() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>Farm Information</CardTitle>
-              <Button variant="outline" size="sm" onClick={() => isEditingFarmInfo ? handleSaveFarmInfo() : setIsEditingFarmInfo(true)}>
-                {isEditingFarmInfo ? 'Save' : 'Edit'}
-              </Button>
+              {isAdmin && (
+                <Button variant="outline" size="sm" onClick={() => isEditingFarmInfo ? handleSaveFarmInfo() : setIsEditingFarmInfo(true)}>
+                  {isEditingFarmInfo ? 'Save' : 'Edit'}
+                </Button>
+              )}
             </CardHeader>
             <CardContent className="space-y-4">
-              {isEditingFarmInfo ? (
+              {isEditingFarmInfo && isAdmin ? (
                 <>
                   <div className="grid gap-2">
                     <Label htmlFor="farmName">Farm Name</Label>

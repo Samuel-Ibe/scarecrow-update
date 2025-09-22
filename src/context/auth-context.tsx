@@ -33,13 +33,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
         if (firebaseUser) {
             // In a real app, you'd fetch the full user profile from a database here.
-            // For this mock, we'll just use the basic info from Firebase Auth
-            // and add some default mock data.
+            // For this mock, we'll assign a role based on the email.
+            const isAdmin = firebaseUser.email === 'admin@sentinel.com';
             const mockUser: User = {
                 uid: firebaseUser.uid,
                 name: firebaseUser.displayName,
                 email: firebaseUser.email,
-                role: 'admin',
+                role: isAdmin ? 'admin' : 'viewer',
                 phone: '+1 (555) 123-4567',
                 farmInfo: {
                     name: 'Green Valley Farms',
