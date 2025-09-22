@@ -8,7 +8,6 @@ import { Suspense } from "react";
 import Image from 'next/image';
 import { Skeleton } from "@/components/ui/skeleton";
 import DailyBriefing from "@/components/dashboard/daily-briefing";
-import DailyImage from "@/components/dashboard/daily-image";
 import imageData from '@/lib/placeholder-images.json';
 
 export default function DashboardPage() {
@@ -32,16 +31,13 @@ export default function DashboardPage() {
           <HealthCards />
         </Suspense>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2">
-            <Suspense fallback={<Skeleton className="h-[450px] w-full bg-black/20" />}>
-              <DailyImage />
-            </Suspense>
-          </div>
-          <div className="lg:col-span-1 space-y-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <div className="lg:col-span-1">
             <Suspense fallback={<Skeleton className="h-[450px] w-full bg-black/20" />}>
               <DailyBriefing />
             </Suspense>
+          </div>
+          <div className="lg:col-span-1">
             <Suspense fallback={<Skeleton className="h-[450px] w-full bg-black/20" />}>
               <RecentAlerts />
             </Suspense>
