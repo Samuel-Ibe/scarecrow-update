@@ -92,7 +92,7 @@ export default function DailyBriefing() {
         </CardContent>
         <CardFooter className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <p className="text-sm text-muted-foreground text-center sm:text-left">
-              Click to get the latest AI-generated insights for your farm.
+              Click to get the latest insights for your farm.
             </p>
             <SubmitButton />
         </CardFooter>
