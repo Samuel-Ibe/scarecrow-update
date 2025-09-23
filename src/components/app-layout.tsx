@@ -34,8 +34,8 @@ const navItems = [
   { href: '/activity', icon: LineChart, label: 'Activity' },
   { href: '/nodes', icon: Share2, label: 'Nodes' },
   { href: '/alerts', icon: ShieldAlert, label: 'Alerts' },
-  { href: '/pest-identification', icon: Bug, label: 'Pest ID' },
-  { href: '/assistant', icon: MessageSquare, label: 'Assistant' },
+  { href: '/pest-identification', icon: Bug, label: 'Pest ID', admin: false },
+  { href: '/assistant', icon: MessageSquare, label: 'Assistant', admin: false },
   { href: '/logs', icon: FileText, label: 'Logs' },
 ];
 
@@ -162,7 +162,7 @@ function AppSidebar({ user }: { user: AuthUser | null }) {
       </SidebarHeader>
       <SidebarContent>
         <SidebarMenu>
-          {navItems.map((item) => (
+          {navItems.filter(item => !isAdmin || item.admin !== false).map((item) => (
             <SidebarMenuItem key={item.href}>
               <SidebarMenuButton
                 asChild
