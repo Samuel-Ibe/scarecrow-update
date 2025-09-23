@@ -20,11 +20,14 @@ import {
   SidebarInset,
   SidebarSeparator,
 } from '@/components/ui/sidebar';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from './ui/sheet';
 import { useAuth } from '@/context/auth-context';
 import type { User as AuthUser } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { ThemeSwitcher } from './theme-switcher';
 import imageData from '@/lib/placeholder-images.json';
+import Notifications from './notifications';
+
 
 const navItems = [
   { href: '/dashboard', icon: LayoutGrid, label: 'Dashboard' },
@@ -43,11 +46,22 @@ function AppHeader() {
     <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b bg-background/95 px-4 backdrop-blur-sm md:justify-end">
       <SidebarTrigger className="md:hidden" />
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" className="relative">
-          <Bell className="size-6" />
-          <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-red-500"></span>
-          <span className="sr-only">Notifications</span>
-        </Button>
+        <Sheet>
+          <SheetTrigger asChild>
+             <Button variant="ghost" size="icon" className="relative">
+                <Bell className="size-6" />
+                <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-destructive"></span>
+                <span className="sr-only">Notifications</span>
+              </Button>
+          </SheetTrigger>
+          <SheetContent>
+            <SheetHeader>
+              <SheetTitle>Recent Notifications</SheetTitle>
+            </SheetHeader>
+            <Notifications />
+          </SheetContent>
+        </Sheet>
+
         <ThemeSwitcher />
       </div>
     </header>
