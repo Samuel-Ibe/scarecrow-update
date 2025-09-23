@@ -10,7 +10,7 @@ import {
   updateProfile,
   type User as FirebaseUser,
 } from 'firebase/auth';
-import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { auth, getDB } from '@/lib/firebase';
 import type { User, FarmInfo } from '@/lib/types';
 
@@ -38,16 +38,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             const userDoc = await getDoc(userDocRef);
 
             if (userDoc.exists()) {
-                const userData = userDoc.data() as Omit<User, 'uid' | 'farmInfo'> & { farmId?: string };
+                const userData = userDoc.data() as Omit<User, 'uid' | 'farmInfo' | 'farmId'>;
 
                 let farmInfo: FarmInfo | null = null;
-                // Fetch farm info if farmId exists
-                if (userData.farmId) {
-                    const farmDocRef = doc(db, "farms", userData.farmId);
-                    const farmDoc = await getDoc(farmDocRef);
-                    if (farmDoc.exists()) {
-                        farmInfo = { id: farmDoc.id, ...farmDoc.data() } as FarmInfo;
-                    }
+                const farmsRef = collection(db, "farms");
+                const q = query(farmsRef, where("uid", "==", firebaseUser.uid));
+                const querySnapshot = await getDocs(q);
+
+                if (!querySnapshot.empty) {
+                    const farmDoc = querySnapshot.docs[0];
+                    farmInfo = { id: farmDoc.id, ...farmDoc.data() } as FarmInfo;
                 }
                 
                 // Fallback to a default farm info object if none is found
@@ -63,6 +63,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 
                 setUser({
                     uid: firebaseUser.uid,
+                    farmId: farmInfo?.id,
                     ...userData,
                     farmInfo: farmInfo,
                 } as User);
@@ -108,22 +109,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const db = await getDB();
 
       // Create a new farm for the user
-      const farmRef = doc(db, "farms", `farm_${firebaseUser.uid}`);
+      const farmRef = doc(collection(db, "farms")); // Auto-generate ID
       const newFarm = {
         name: `${name}'s Farm`,
-        ownerUid: firebaseUser.uid,
+        uid: firebaseUser.uid, // Link farm to user
         size: '1 Hectare',
         location: { latitude: '0.0', longitude: '0.0' },
       };
       await setDoc(farmRef, newFarm);
 
-      // Create the user document and link it to the farm
+      // Create the user document
       const userRef = doc(db, "users", firebaseUser.uid);
       const newUser = {
         name: name,
         email: email,
         role: 'viewer', // All new signups are viewers by default
-        farmId: farmRef.id,
       };
       await setDoc(userRef, newUser);
 
@@ -134,8 +134,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             name: newUser.name,
             email: newUser.email,
             role: newUser.role,
-            farmId: newUser.farmId,
-            farmInfo: { id: farmRef.id, ...newFarm } as FarmInfo,
+            farmId: farmRef.id,
+            farmInfo: { id: farmRef.id, ownerUid: firebaseUser.uid, ...newFarm } as FarmInfo,
        });
 
     }
@@ -184,7 +184,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
              updatedUser.farmInfo.location = { ...updatedUser.farmInfo.location, ...data.farmInfo.location };
         }
     }
-    setUser(updatedUser);
+    setUser(updatedUser as User);
   };
 
   const logout = async () => {
