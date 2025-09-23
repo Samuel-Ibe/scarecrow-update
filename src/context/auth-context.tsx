@@ -10,7 +10,8 @@ import {
   updateProfile,
   type User as FirebaseUser,
 } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
+import { doc, getDoc } from 'firebase/firestore';
+import { auth, getDB } from '@/lib/firebase';
 import type { User } from '@/lib/types';
 
 
@@ -30,25 +31,37 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
         if (firebaseUser) {
-            // In a real app, you'd fetch the full user profile from a database here.
-            // For this mock, we'll assign a role based on the email.
-            const isAdmin = firebaseUser.email === 'admin@sentinel.com';
-            const mockUser: User = {
-                uid: firebaseUser.uid,
-                name: firebaseUser.displayName,
-                email: firebaseUser.email,
-                role: isAdmin ? 'admin' : 'viewer',
-                phone: '+1 (555) 123-4567',
-                farmInfo: {
-                    name: 'Green Valley Farms',
-                    size: '120 Hectares',
-                    latitude: '36.7783',
-                    longitude: '-119.4179'
-                }
-            };
-            setUser(mockUser);
+            const db = await getDB();
+            const userDocRef = doc(db, "users", firebaseUser.uid);
+            const userDoc = await getDoc(userDocRef);
+
+            if (userDoc.exists()) {
+                // If user document exists, create user from DB data
+                setUser({
+                    uid: firebaseUser.uid,
+                    ...userDoc.data()
+                } as User);
+            } else {
+                // Fallback for when user exists in Auth but not Firestore (e.g. during signup)
+                // This uses mock data as a temporary profile.
+                const isAdmin = firebaseUser.email === 'admin@sentinel.com';
+                const mockUser: User = {
+                    uid: firebaseUser.uid,
+                    name: firebaseUser.displayName,
+                    email: firebaseUser.email,
+                    role: isAdmin ? 'admin' : 'viewer',
+                    phone: '+1 (555) 123-4567',
+                    farmInfo: {
+                        name: 'Green Valley Farms',
+                        size: '120 Hectares',
+                        latitude: '36.7783',
+                        longitude: '-119.4179'
+                    }
+                };
+                setUser(mockUser);
+            }
         } else {
             setUser(null);
         }
@@ -67,7 +80,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const userCredential = await createUserWithEmailAndPassword(auth, email, password);
     if (userCredential.user) {
       await updateProfile(userCredential.user, { displayName: name });
-      // This will trigger onAuthStateChanged to log the user in with mock data.
+      // This will trigger onAuthStateChanged to log the user in.
+      // A full implementation would also create the user document in Firestore here.
     }
   };
 

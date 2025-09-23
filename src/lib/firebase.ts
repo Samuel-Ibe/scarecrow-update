@@ -1,9 +1,7 @@
 // src/lib/firebase.ts
 import { initializeApp, getApps, getApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
-
-// Firestore will be dynamically imported only on client to avoid HMR crash
-let db: ReturnType<typeof import("firebase/firestore").getFirestore> | null = null;
+import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -24,14 +22,13 @@ if (!firebaseConfig.apiKey || firebaseConfig.apiKey.includes("your_api_key")) {
 // Initialize app (shared between client + server)
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 const auth = getAuth(app);
+const db = getFirestore(app);
+
 
 // Function to get Firestore safely
 export async function getDB() {
-  if (!db) {
-    const { getFirestore } = await import("firebase/firestore");
-    db = getFirestore(app);
-  }
+  // db is now initialized eagerly, so we can just return it.
   return db;
 }
 
-export { app, auth };
+export { app, auth, db };
