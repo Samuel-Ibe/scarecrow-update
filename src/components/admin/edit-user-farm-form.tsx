@@ -14,8 +14,10 @@ import { useToast } from '@/hooks/use-toast';
 import type { MockUser } from '@/lib/admin-mock-data';
 
 const FarmSchema = z.object({
-  farmName: z.string().min(1, { message: "Farm name is required." }),
-  nodes: z.coerce.number().min(0, { message: "Number of nodes cannot be negative." }),
+  name: z.string().min(1, { message: "Farm name is required." }),
+  size: z.string().min(1, { message: "Farm size is required." }),
+  latitude: z.string().min(1, { message: "Latitude is required." }),
+  longitude: z.string().min(1, { message: "Longitude is required." }),
 });
 
 interface EditUserFarmFormProps {
@@ -29,8 +31,10 @@ export default function EditUserFarmForm({ user }: EditUserFarmFormProps) {
   const form = useForm<z.infer<typeof FarmSchema>>({
     resolver: zodResolver(FarmSchema),
     defaultValues: {
-      farmName: user.farmName || '',
-      nodes: user.nodes || 0,
+      name: user.farmInfo?.name || '',
+      size: user.farmInfo?.size || '',
+      latitude: user.farmInfo?.latitude || '',
+      longitude: user.farmInfo?.longitude || '',
     },
   });
 
@@ -61,7 +65,7 @@ export default function EditUserFarmForm({ user }: EditUserFarmFormProps) {
           <CardContent className="space-y-4">
             <FormField
               control={form.control}
-              name="farmName"
+              name="name"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Farm Name</FormLabel>
@@ -74,17 +78,45 @@ export default function EditUserFarmForm({ user }: EditUserFarmFormProps) {
             />
             <FormField
               control={form.control}
-              name="nodes"
+              name="size"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Assigned Nodes</FormLabel>
+                  <FormLabel>Farm Size</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g., 8" {...field} />
+                    <Input placeholder="e.g., 120 Hectares" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <FormField
+                control={form.control}
+                name="latitude"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Latitude</FormLabel>
+                    <FormControl>
+                        <Input placeholder="e.g., 36.7783" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
+                <FormField
+                control={form.control}
+                name="longitude"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Longitude</FormLabel>
+                    <FormControl>
+                        <Input placeholder="e.g., -119.4179" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
+            </div>
           </CardContent>
           <CardFooter className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => router.back()}>Cancel</Button>
