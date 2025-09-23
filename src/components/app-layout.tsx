@@ -5,7 +5,7 @@ import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Bell, LayoutGrid, Settings, Share2, ShieldAlert, FileText, LineChart, Loader2, User, Bug, MessageSquare } from 'lucide-react';
+import { Bell, LayoutGrid, Settings, Share2, ShieldAlert, FileText, LineChart, Loader2, User, Bug, MessageSquare, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   SidebarProvider,
@@ -39,6 +39,10 @@ const navItems = [
   { href: '/logs', icon: FileText, label: 'Logs' },
 ];
 
+const adminNavItems = [
+  { href: '/admin/users', icon: Users, label: 'Users' },
+];
+
 const settingsItem = { href: '/settings', icon: Settings, label: 'Settings' };
 
 function AppHeader() {
@@ -70,6 +74,7 @@ function AppHeader() {
 
 function AppSidebar({ user }: { user: AuthUser | null }) {
   const pathname = usePathname();
+  const isAdmin = user?.role === 'admin';
 
   return (
     <Sidebar collapsible="icon">
@@ -175,6 +180,29 @@ function AppSidebar({ user }: { user: AuthUser | null }) {
               </SidebarMenuButton>
             </SidebarMenuItem>
           ))}
+          {isAdmin && (
+            <>
+              <SidebarSeparator className="my-2" />
+              {adminNavItems.map((item) => (
+                 <SidebarMenuItem key={item.href}>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={pathname.startsWith(item.href)}
+                    tooltip={{
+                      children: item.label,
+                      side: 'right',
+                      align: 'center',
+                    }}
+                  >
+                    <Link href={item.href}>
+                      <item.icon />
+                      <span>{item.label}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </>
+          )}
         </SidebarMenu>
       </SidebarContent>
       <SidebarFooter>
@@ -262,6 +290,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
   const isPublicPage = PUBLIC_PAGES.includes(pathname);
+  const isAdminPage = pathname.startsWith('/admin');
 
   useEffect(() => {
     if (loading) return; 
@@ -271,7 +300,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     if (!user && !isPublicPage) {
       router.replace('/');
     }
-  }, [user, loading, isPublicPage, router, pathname]);
+
+    // If a non-admin tries to access an admin page, redirect them.
+    if (user && user.role !== 'admin' && isAdminPage) {
+      router.replace('/dashboard');
+    }
+
+  }, [user, loading, isPublicPage, isAdminPage, router, pathname]);
 
 
   if (isPublicPage) {
@@ -290,7 +325,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   // If there is no user and we are on a private page (this might happen briefly
   // before the redirect effect kicks in), show a loader as well.
-  if (!user) {
+  if (!user || (isAdminPage && user.role !== 'admin')) {
     return (
       <div className="flex min-h-screen w-full items-center justify-center bg-background">
         <Loader2 className="h-10 w-10 animate-spin text-primary" />

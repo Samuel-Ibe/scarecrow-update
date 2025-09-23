@@ -208,64 +208,64 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle>Farm Information</CardTitle>
-              {isAdmin && (
+          {!isAdmin && (
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle>Farm Information</CardTitle>
                 <Button variant="outline" size="sm" onClick={() => isEditingFarmInfo ? handleSaveFarmInfo() : setIsEditingFarmInfo(true)}>
                   {isEditingFarmInfo ? 'Save' : 'Edit'}
                 </Button>
-              )}
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {isEditingFarmInfo && isAdmin ? (
-                <>
-                  <div className="grid gap-2">
-                    <Label htmlFor="farmName">Farm Name</Label>
-                    <Input id="farmName" name="name" value={farmInfo.name} onChange={handleFarmInfoChange} />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="farmSize">Farm Size</Label>
-                    <Input id="farmSize" name="size" value={farmInfo.size} onChange={handleFarmInfoChange} />
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {isEditingFarmInfo ? (
+                  <>
                     <div className="grid gap-2">
-                      <Label htmlFor="latitude">Latitude</Label>
-                      <Input id="latitude" name="latitude" value={farmInfo.latitude} onChange={handleFarmInfoChange} placeholder="e.g. 36.7783" />
+                      <Label htmlFor="farmName">Farm Name</Label>
+                      <Input id="farmName" name="name" value={farmInfo.name} onChange={handleFarmInfoChange} />
                     </div>
                     <div className="grid gap-2">
-                      <Label htmlFor="longitude">Longitude</Label>
-                      <Input id="longitude" name="longitude" value={farmInfo.longitude} onChange={handleFarmInfoChange} placeholder="e.g. -119.4179" />
+                      <Label htmlFor="farmSize">Farm Size</Label>
+                      <Input id="farmSize" name="size" value={farmInfo.size} onChange={handleFarmInfoChange} />
                     </div>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">Farm Name</span>
-                    <span className="font-medium">{user.farmInfo?.name || 'N/A'}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">Farm Size</span>
-                    <span className="font-medium">{user.farmInfo?.size || 'N/A'}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">Location</span>
-                    {user.farmInfo?.latitude && user.farmInfo?.longitude ? (
-                      <Button asChild variant="link" className="p-0 h-auto">
-                        <Link href={`https://www.google.com/maps/search/?api=1&query=${user.farmInfo.latitude},${user.farmInfo.longitude}`} target="_blank" rel="noopener noreferrer">
-                          <MapPin className="mr-2 h-4 w-4" />
-                          View on Map
-                        </Link>
-                      </Button>
-                    ) : (
-                      <span className="font-medium">Not Set</span>
-                    )}
-                  </div>
-                </>
-              )}
-            </CardContent>
-          </Card>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="grid gap-2">
+                        <Label htmlFor="latitude">Latitude</Label>
+                        <Input id="latitude" name="latitude" value={farmInfo.latitude} onChange={handleFarmInfoChange} placeholder="e.g. 36.7783" />
+                      </div>
+                      <div className="grid gap-2">
+                        <Label htmlFor="longitude">Longitude</Label>
+                        <Input id="longitude" name="longitude" value={farmInfo.longitude} onChange={handleFarmInfoChange} placeholder="e.g. -119.4179" />
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between">
+                      <span className="text-muted-foreground">Farm Name</span>
+                      <span className="font-medium">{user.farmInfo?.name || 'N/A'}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-muted-foreground">Farm Size</span>
+                      <span className="font-medium">{user.farmInfo?.size || 'N/A'}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-muted-foreground">Location</span>
+                      {user.farmInfo?.latitude && user.farmInfo?.longitude ? (
+                        <Button asChild variant="link" className="p-0 h-auto">
+                          <Link href={`https://www.google.com/maps/search/?api=1&query=${user.farmInfo.latitude},${user.farmInfo.longitude}`} target="_blank" rel="noopener noreferrer">
+                            <MapPin className="mr-2 h-4 w-4" />
+                            View on Map
+                          </Link>
+                        </Button>
+                      ) : (
+                        <span className="font-medium">Not Set</span>
+                      )}
+                    </div>
+                  </>
+                )}
+              </CardContent>
+            </Card>
+          )}
 
           <Card>
             <CardHeader>
