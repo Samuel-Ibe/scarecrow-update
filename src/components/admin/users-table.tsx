@@ -1,7 +1,10 @@
 
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -15,10 +18,112 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
-import { mockUsers, type MockUser } from '@/lib/admin-mock-data';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+    DialogFooter,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { useToast } from '@/hooks/use-toast';
+import { mockUsers as initialMockUsers, type MockUser } from '@/lib/admin-mock-data';
 import { formatDistanceToNow } from 'date-fns';
 
+const UserSchema = z.object({
+  name: z.string().min(1, { message: "Name is required." }),
+  email: z.string().email({ message: "Invalid email address." }),
+  role: z.enum(['admin', 'viewer'], { required_error: "Role is required." }),
+  farmName: z.string().optional(),
+  nodes: z.coerce.number().optional(),
+});
+
+
 export default function UsersTable() {
+  const { toast } = useToast();
+  const [users, setUsers] = useState<MockUser[]>(initialMockUsers);
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [userToDelete, setUserToDelete] = useState<MockUser | null>(null);
+  const [editingUser, setEditingUser] = useState<MockUser | null>(null);
+
+  const form = useForm<z.infer<typeof UserSchema>>({
+    resolver: zodResolver(UserSchema),
+  });
+
+  const onSubmit = (data: z.infer<typeof UserSchema>) => {
+    if (editingUser) {
+      // Edit existing user
+      const updatedUsers = users.map(user => 
+        user.uid === editingUser.uid 
+        ? { 
+            ...user, 
+            ...data,
+            lastLogin: user.lastLogin, // Keep original lastLogin
+            uid: user.uid, // Keep original uid
+            farmName: data.role === 'admin' ? 'N/A' : data.farmName || user.farmName,
+            nodes: data.role === 'admin' ? 0 : data.nodes || user.nodes
+          } 
+        : user
+      );
+      setUsers(updatedUsers);
+      toast({ title: "User Updated", description: `${data.name} has been updated.` });
+    } else {
+      // Add new user
+      const newUser: MockUser = {
+        uid: `user${Math.floor(Math.random() * 1000)}`, // Generate a random ID for mock purposes
+        lastLogin: new Date().toISOString(),
+        ...data,
+        farmName: data.role === 'admin' ? 'N/A' : data.farmName || 'New Farm',
+        nodes: data.role === 'admin' ? 0 : data.nodes || 0,
+      };
+      setUsers(prev => [...prev, newUser]);
+      toast({ title: "User Added", description: `${data.name} has been added.` });
+    }
+    
+    setIsFormOpen(false);
+    setEditingUser(null);
+    form.reset();
+  };
+
+  const handleEditClick = (user: MockUser) => {
+    setEditingUser(user);
+    form.reset({
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      farmName: user.farmName,
+      nodes: user.nodes
+    });
+    setIsFormOpen(true);
+  };
+  
+  const handleAddClick = () => {
+    setEditingUser(null);
+    form.reset({ name: '', email: '', role: 'viewer', farmName: '', nodes: 0 });
+    setIsFormOpen(true);
+  };
+
+  const handleDelete = (uid: string) => {
+    setUsers(users.filter(user => user.uid !== uid));
+    setUserToDelete(null);
+    toast({ title: "User Deleted", variant: "destructive" });
+  };
+
 
   const getRoleBadge = (role: 'admin' | 'viewer' | undefined) => {
     switch (role) {
@@ -35,11 +140,80 @@ export default function UsersTable() {
     <Card>
       <CardContent className="pt-6">
         <div className="flex justify-end mb-4">
-            <Button>
-                <UserPlus className="mr-2 h-4 w-4"/>
-                Add User
-            </Button>
+          <Button onClick={handleAddClick}>
+            <UserPlus className="mr-2 h-4 w-4"/>
+            Add User
+          </Button>
         </div>
+
+        {/* Form Dialog */}
+        <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>{editingUser ? 'Edit User' : 'Add New User'}</DialogTitle>
+                    <DialogDescription>
+                        {editingUser ? 'Update the details for this user.' : 'Enter the details for the new user.'}
+                    </DialogDescription>
+                </DialogHeader>
+                <Form {...form}>
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                        <FormField control={form.control} name="name" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Full Name</FormLabel>
+                                <FormControl><Input placeholder="Jane Doe" {...field} /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}/>
+                         <FormField control={form.control} name="email" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Email</FormLabel>
+                                <FormControl><Input type="email" placeholder="jane.d@example.com" {...field} /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}/>
+                         <FormField control={form.control} name="role" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Role</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl>
+                                        <SelectTrigger><SelectValue placeholder="Select a role" /></SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                        <SelectItem value="viewer">Viewer</SelectItem>
+                                        <SelectItem value="admin">Admin</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                <FormMessage />
+                            </FormItem>
+                        )}/>
+                        <DialogFooter>
+                            <Button type="submit">
+                                {editingUser ? 'Save Changes' : 'Create User'}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </Form>
+            </DialogContent>
+        </Dialog>
+        
+        {/* Delete Confirmation Dialog */}
+        <AlertDialog open={!!userToDelete} onOpenChange={() => setUserToDelete(null)}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        This action cannot be undone. This will permanently delete the user <span className="font-bold">{userToDelete?.name}</span>.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={() => handleDelete(userToDelete!.uid)}>
+                        Delete
+                    </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+
         <Table>
           <TableHeader>
             <TableRow>
@@ -53,7 +227,7 @@ export default function UsersTable() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {mockUsers.map((user: MockUser) => (
+            {users.map((user: MockUser) => (
               <TableRow key={user.uid}>
                 <TableCell className="font-medium">{user.name}</TableCell>
                 <TableCell>{user.email}</TableCell>
@@ -71,12 +245,12 @@ export default function UsersTable() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                           <DropdownMenuItem>
+                           <DropdownMenuItem onClick={() => handleEditClick(user)}>
                                 <Pencil className="mr-2 h-4 w-4"/>
                                 Edit User
                            </DropdownMenuItem>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem className="text-destructive">
+                          <DropdownMenuItem className="text-destructive" onClick={() => setUserToDelete(user)}>
                             <Trash2 className="mr-2 h-4 w-4" />
                             Delete User
                           </DropdownMenuItem>
@@ -91,4 +265,4 @@ export default function UsersTable() {
     </Card>
   );
 }
-
+    
