@@ -38,32 +38,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             const userDoc = await getDoc(userDocRef);
 
             if (userDoc.exists()) {
-                const userData = userDoc.data() as Omit<User, 'uid' | 'farmInfo' | 'farmId'>;
+                const userData = userDoc.data() as Omit<User, 'uid' | 'farmInfo'>;
 
                 let farmInfo: FarmInfo | null = null;
-                const farmsRef = collection(db, "farms");
-                const q = query(farmsRef, where("uid", "==", firebaseUser.uid));
-                const querySnapshot = await getDocs(q);
-
-                if (!querySnapshot.empty) {
-                    const farmDoc = querySnapshot.docs[0];
-                    farmInfo = { id: farmDoc.id, ...farmDoc.data() } as FarmInfo;
-                }
-                
-                // Fallback to a default farm info object if none is found
-                if (!farmInfo) {
-                    farmInfo = {
-                        id: 'default-farm',
-                        name: 'My Farm',
-                        size: '0 Hectares',
-                        location: { latitude: '0', longitude: '0' },
-                        ownerUid: firebaseUser.uid,
-                    };
+                // If user has a farmId, fetch that specific farm.
+                if (userData.farmId) {
+                    const farmDocRef = doc(db, "farms", userData.farmId);
+                    const farmDoc = await getDoc(farmDocRef);
+                    if (farmDoc.exists()) {
+                        farmInfo = { id: farmDoc.id, ...farmDoc.data() } as FarmInfo;
+                    }
                 }
                 
                 setUser({
                     uid: firebaseUser.uid,
-                    farmId: farmInfo?.id,
                     ...userData,
                     farmInfo: farmInfo,
                 } as User);
@@ -75,13 +63,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                     name: firebaseUser.displayName,
                     email: firebaseUser.email,
                     role: 'viewer',
-                    farmId: '',
+                    farmId: 'default-farm',
                     farmInfo: {
                         id: 'default-farm',
                         name: 'My Farm',
                         size: '0 Hectares',
                         location: { latitude: '0', longitude: '0' },
                         ownerUid: firebaseUser.uid,
+                        members: [firebaseUser.uid],
                     }
                 };
                 setUser(mockUser);
@@ -110,20 +99,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
       // Create a new farm for the user
       const farmRef = doc(collection(db, "farms")); // Auto-generate ID
-      const newFarm = {
+      const newFarm: Omit<FarmInfo, 'id'> = {
         name: `${name}'s Farm`,
-        uid: firebaseUser.uid, // Link farm to user
+        ownerUid: firebaseUser.uid, 
+        members: [firebaseUser.uid], // Add the new user as the first member
         size: '1 Hectare',
         location: { latitude: '0.0', longitude: '0.0' },
       };
       await setDoc(farmRef, newFarm);
 
-      // Create the user document
+      // Create the user document and link it to the new farm
       const userRef = doc(db, "users", firebaseUser.uid);
-      const newUser = {
+      const newUser: Omit<User, 'uid' | 'farmInfo'> = {
         name: name,
         email: email,
         role: 'viewer', // All new signups are viewers by default
+        farmId: farmRef.id,
       };
       await setDoc(userRef, newUser);
 
@@ -131,11 +122,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       // onAuthStateChanged will then run and load the real data
        setUser({
             uid: firebaseUser.uid,
-            name: newUser.name,
-            email: newUser.email,
-            role: newUser.role,
-            farmId: farmRef.id,
-            farmInfo: { id: farmRef.id, ownerUid: firebaseUser.uid, ...newFarm } as FarmInfo,
+            ...newUser,
+            farmInfo: { id: farmRef.id, ...newFarm },
        });
 
     }

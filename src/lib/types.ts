@@ -15,6 +15,7 @@ export type FarmInfo = {
   name: string;
   ownerUid: string; // links farm to a User
   size: string; // e.g. "120 hectares"
+  members: string[]; // array of user uids
   location: {
     latitude: string;
     longitude: string;
