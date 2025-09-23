@@ -11,10 +11,10 @@ export default function HealthCards() {
   const lowBatteryNodes = mockNodes.filter(n => n.battery < 20).length;
 
   const stats = [
-    { title: "Total Nodes", value: totalNodes, icon: HardDrive, color: "text-accent", borderColor: "border-l-accent", href: "/nodes" },
-    { title: "Active Nodes", value: activeNodes, icon: CheckCircle, color: "text-primary", borderColor: "border-l-primary", href: "/nodes" },
+    { title: "Total Nodes", value: totalNodes, icon: HardDrive, color: "text-primary", borderColor: "border-l-primary", href: "/nodes" },
+    { title: "Active Nodes", value: activeNodes, icon: CheckCircle, color: "text-green-500", borderColor: "border-l-green-500", href: "/nodes" },
     { title: "Offline Nodes", value: offlineNodes, icon: XCircle, color: "text-destructive", borderColor: "border-l-destructive", href: "/nodes" },
-    { title: "Low Battery", value: lowBatteryNodes, icon: BatteryWarning, color: "text-chart-3", borderColor: "border-l-chart-3", href: "/nodes" },
+    { title: "Low Battery", value: lowBatteryNodes, icon: BatteryWarning, color: "text-yellow-500", borderColor: "border-l-yellow-500", href: "/nodes" },
   ];
 
   return (
