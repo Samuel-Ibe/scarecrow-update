@@ -1,5 +1,6 @@
 
 export type User = {
+  farmInfo: { name: string; size: string; latitude: string; longitude: string; };
   uid: string;
   name: string | null;
   email: string | null;

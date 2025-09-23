@@ -1,5 +1,5 @@
 
-import type { Node, Alert, Log } from './types';
+import type { Node, Alert, Log, User } from './types';
 import { subDays, subHours, subMinutes } from 'date-fns';
 
 const now = new Date('2025-06-25T12:00:00.000Z');
@@ -94,4 +94,28 @@ export const mockFalseAlertRate = [
     { date: '2025-06-23', rate: 11 },
     { date: '2025-06-24', rate: 9 },
     { date: '2025-06-25', rate: 7 },
+];
+
+export const mockUsers: Omit<User, 'farmInfo'>[] = [
+    {
+        uid: 'admin-uid',
+        name: 'Admin User',
+        email: 'admin@sentinel.com',
+        role: 'admin',
+        phone: '+1 (555) 000-0000',
+    },
+    {
+        uid: 'viewer-uid-1',
+        name: 'Bob Vance',
+        email: 'bob.vance@fridges.com',
+        role: 'viewer',
+        phone: '+1 (555) 111-1111',
+    },
+    {
+        uid: 'viewer-uid-2',
+        name: 'Phyllis Lapin',
+        email: 'phyllis@dundermifflin.com',
+        role: 'viewer',
+        phone: '+1 (555) 222-2222',
+    },
 ];
