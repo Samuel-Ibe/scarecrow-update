@@ -8,9 +8,14 @@ import { Suspense } from "react";
 import Image from 'next/image';
 import { Skeleton } from "@/components/ui/skeleton";
 import DailyBriefing from "@/components/dashboard/daily-briefing";
+import ActivitySlideshow from "@/components/dashboard/activity-slideshow";
+import { useAuth } from "@/context/auth-context";
 import imageData from '@/lib/placeholder-images.json';
 
 export default function DashboardPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
+  
   return (
     <div className="relative flex flex-col min-h-full -m-4 sm:-m-6 lg:-m-8">
        <Image
@@ -32,16 +37,26 @@ export default function DashboardPage() {
         </Suspense>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <div className="lg:col-span-1">
-            <Suspense fallback={<Skeleton className="h-[450px] w-full bg-black/20" />}>
-              <DailyBriefing />
-            </Suspense>
-          </div>
-          <div className="lg:col-span-1">
-            <Suspense fallback={<Skeleton className="h-[450px] w-full bg-black/20" />}>
-              <RecentAlerts />
-            </Suspense>
-          </div>
+          {isAdmin ? (
+            <div className="lg:col-span-2">
+               <Suspense fallback={<Skeleton className="h-96 w-full bg-black/20" />}>
+                <ActivitySlideshow />
+              </Suspense>
+            </div>
+          ) : (
+            <>
+              <div className="lg:col-span-1">
+                <Suspense fallback={<Skeleton className="h-[450px] w-full bg-black/20" />}>
+                  <DailyBriefing />
+                </Suspense>
+              </div>
+              <div className="lg:col-span-1">
+                <Suspense fallback={<Skeleton className="h-[450px] w-full bg-black/20" />}>
+                  <RecentAlerts />
+                </Suspense>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>
