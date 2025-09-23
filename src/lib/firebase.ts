@@ -1,5 +1,9 @@
-import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+// src/lib/firebase.ts
+import { initializeApp, getApps, getApp } from "firebase/app";
+import { getAuth } from "firebase/auth";
+
+// Firestore will be dynamically imported only on client to avoid HMR crash
+let db: ReturnType<typeof import("firebase/firestore").getFirestore> | null = null;
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -10,14 +14,24 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-// Check for missing or placeholder API key
-if (!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('your_api_key')) {
-  throw new Error('Firebase API key is missing or is still a placeholder. Please update your .env file with the correct credentials from your Firebase project settings.');
+// Guard against missing API key
+if (!firebaseConfig.apiKey || firebaseConfig.apiKey.includes("your_api_key")) {
+  throw new Error(
+    "Firebase API key is missing or is still a placeholder. Please update your .env file."
+  );
 }
 
-
-// Initialize Firebase for SSR
+// Initialize app (shared between client + server)
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 const auth = getAuth(app);
+
+// Function to get Firestore safely
+export async function getDB() {
+  if (!db) {
+    const { getFirestore } = await import("firebase/firestore");
+    db = getFirestore(app);
+  }
+  return db;
+}
 
 export { app, auth };

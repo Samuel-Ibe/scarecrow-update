@@ -1,107 +1,107 @@
-
 'use client';
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { PageHeader } from "@/components/page-header";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import {
-  Pencil,
-  ShieldAlert,
-  LogIn,
-  Share2,
-  MapPin,
-  Globe,
-  KeyRound,
-  LogOut,
-  Mail,
-  Phone,
-  User,
-  Ruler,
-} from 'lucide-react';
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { useAuth } from "@/context/auth-context";
-import { Input } from "@/components/ui/input";
-import { useToast } from "@/hooks/use-toast";
-import { Skeleton } from "@/components/ui/skeleton";
-import imageData from '@/lib/placeholder-images.json';
+import React, { useState, useEffect } from 'react';
+import { useAuth } from '@/context/auth-context';
+import { getDB } from '@/lib/firebase';
+import type { FarmInfo } from '@/lib/types';
+import { doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs } from 'firebase/firestore';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useToast } from '@/hooks/use-toast';
+import { PageHeader } from '@/components/page-header';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Separator } from '@/components/ui/separator';
+import { Loader2 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 
 export default function SettingsPage() {
-  const { user, logout, updateUser, loading } = useAuth();
+  const { user, logout, loading: authLoading } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
-  const isAdmin = user?.role === 'admin';
 
-  const [isEditingPersonalInfo, setIsEditingPersonalInfo] = useState(false);
-  const [personalInfo, setPersonalInfo] = useState({
-    name: '',
-    phone: '',
-  });
-
-  const [isEditingFarmInfo, setIsEditingFarmInfo] = useState(false);
-  const [farmInfo, setFarmInfo] = useState({
-    name: '',
-    size: '',
-    latitude: '',
-    longitude: '',
-  });
+  const [farmInfo, setFarmInfo] = useState<FarmInfo | null>(null);
+  const [initialFarmInfo, setInitialFarmInfo] = useState<FarmInfo | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
-    if (user) {
-      setPersonalInfo({
-        name: user.name || '',
-        phone: user.phone || '',
-      });
-      setFarmInfo(user.farmInfo || {
-        name: 'Green Valley Farms',
-        size: '120 Hectares',
-        latitude: '36.7783',
-        longitude: '-119.4179',
-      });
+    if (authLoading) return;
+    if (!user) {
+      router.replace('/signin');
+      return;
     }
-  }, [user]);
 
-  const handlePersonalInfoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setPersonalInfo(prev => ({ ...prev, [name]: value }));
-  };
+    const fetchFarmInfo = async () => {
+      try {
+        const db = await getDB();
+        const q = query(collection(db, "farms"), where("ownerUid", "==", user.uid));
+        const querySnapshot = await getDocs(q);
 
-  const handleSavePersonalInfo = async () => {
-    try {
-      await updateUser({ name: personalInfo.name, phone: personalInfo.phone });
-      setIsEditingPersonalInfo(false);
-      toast({
-        title: "Personal Details Saved",
-        description: "Your information has been updated.",
-      });
-    } catch (error) {
-      console.error("Failed to save personal info:", error);
-      toast({
-        variant: "destructive",
-        title: "Update Failed",
-        description: "Could not save your personal details.",
-      });
-    }
-  };
+        if (!querySnapshot.empty) {
+          const farmData = querySnapshot.docs[0].data() as FarmInfo;
+          setFarmInfo(farmData);
+          setInitialFarmInfo(farmData);
+        } else {
+          // This is a fallback in case signup failed to create a farm.
+          const farmId = `${user.uid}-farm`;
+          const newFarm: FarmInfo = {
+            id: farmId,
+            ownerUid: user.uid,
+            name: `${user.name}'s Farm`,
+            size: 'Not set',
+            location: { latitude: '0', longitude: '0' },
+          };
+          const farmRef = doc(db, 'farms', farmId);
+          await setDoc(farmRef, newFarm);
+          setFarmInfo(newFarm);
+          setInitialFarmInfo(newFarm);
+        }
+      } catch (error) {
+        console.error("Failed to fetch or create farm info:", error);
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: "Could not load your farm information.",
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
 
+    fetchFarmInfo();
+  }, [user, authLoading, router, toast]);
+  
   const handleFarmInfoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setFarmInfo(prev => ({ ...prev, [name]: value }));
+      if (!farmInfo) return;
+      const { name, value } = e.target;
+      if (name.includes('.')) {
+          const [parent, child] = name.split('.');
+          setFarmInfo({
+              ...farmInfo,
+              [parent]: { ...farmInfo[parent as keyof FarmInfo] as object, [child]: value }
+          });
+      } else {
+          setFarmInfo({ ...farmInfo, [name]: value });
+      }
   };
 
-  const handleSaveFarmInfo = async () => {
+  const handleSaveChanges = async () => {
+    if (!farmInfo || !user) return;
+    setIsSaving(true);
     try {
-      await updateUser({ farmInfo });
-      setIsEditingFarmInfo(false);
+      const db = await getDB();
+      const farmRef = doc(db, "farms", farmInfo.id);
+      await updateDoc(farmRef, {
+        name: farmInfo.name,
+        size: farmInfo.size,
+        location: farmInfo.location,
+      });
+      setInitialFarmInfo(farmInfo); // Update initial state to new saved state
       toast({
-        title: "Farm Information Saved",
-        description: "Your farm details have been updated.",
+        title: "Success",
+        description: "Your farm information has been updated.",
       });
     } catch (error) {
       console.error("Failed to save farm info:", error);
@@ -110,246 +110,98 @@ export default function SettingsPage() {
         title: "Update Failed",
         description: "Could not save your farm information.",
       });
+    } finally {
+      setIsSaving(false);
     }
   };
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     router.push('/signin');
   };
 
-  if (loading || !user) {
+  const isChanged = JSON.stringify(farmInfo) !== JSON.stringify(initialFarmInfo);
+
+  if (loading || authLoading) {
     return (
-      <div className="flex flex-col gap-8">
-        <PageHeader title="Profile & Settings" description="Manage your personal information, preferences, and account settings."/>
-        <Skeleton className="h-48 w-full" />
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 space-y-8">
-            <Skeleton className="h-64 w-full" />
-            <Skeleton className="h-64 w-full" />
-          </div>
-          <div className="space-y-8">
-            <Skeleton className="h-48 w-full" />
-          </div>
-        </div>
+      <div className="space-y-8">
+        <PageHeader title="Settings" description="Manage your account and farm details." />
+        <Card>
+          <CardHeader>
+            <Skeleton className="h-7 w-48" />
+            <Skeleton className="h-4 w-64" />
+          </CardHeader>
+          <CardContent className="space-y-4">
+             <Skeleton className="h-10 w-full" />
+             <Skeleton className="h-10 w-full" />
+          </CardContent>
+          <CardContent className="space-y-4">
+             <Skeleton className="h-10 w-full" />
+             <Skeleton className="h-10 w-full" />
+             <Skeleton className="h-10 w-full" />
+          </CardContent>
+        </Card>
       </div>
-    )
+    );
   }
 
   return (
-    <div className="flex flex-col gap-8">
-      <PageHeader
-        title="Profile & Settings"
-        description="Manage your personal information, preferences, and account settings."
-      />
+    <div className="space-y-8">
+      <PageHeader title="Settings" description="Manage your account and farm details." />
 
       <Card>
-        <CardContent className="pt-6 flex flex-col items-center text-center sm:flex-row sm:text-left sm:items-center gap-6">
-          <Avatar className="h-24 w-24">
-            <AvatarImage src={imageData.agritech} alt="User avatar" data-ai-hint="agritech profile" />
-            <AvatarFallback>
-              <User className="h-12 w-12" />
-            </AvatarFallback>
-          </Avatar>
-          <div className="flex-grow">
-            <h2 className="text-2xl font-bold">{user.name}</h2>
-            <p className="text-muted-foreground">
-              {user.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : ''}
-            </p>
+        <CardHeader>
+          <CardTitle>Account Information</CardTitle>
+          <CardDescription>Your personal account details. This information is private.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label>Name</Label>
+            <Input value={user?.name || ''} disabled />
           </div>
-          <Button variant="outline" size="icon">
-            <Pencil className="h-4 w-4" />
-            <span className="sr-only">Edit Profile Picture</span>
-          </Button>
+          <div className="space-y-2">
+            <Label>Email</Label>
+            <Input value={user?.email || ''} disabled />
+          </div>
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 space-y-8">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle>Personal Details</CardTitle>
-              <Button variant="outline" size="sm" onClick={() => isEditingPersonalInfo ? handleSavePersonalInfo() : setIsEditingPersonalInfo(true)}>
-                {isEditingPersonalInfo ? 'Save' : 'Edit'}
-              </Button>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {isEditingPersonalInfo ? (
-                <>
-                  <div className="grid gap-2">
-                    <Label htmlFor="userName">Full Name</Label>
-                    <Input id="userName" name="name" value={personalInfo.name} onChange={handlePersonalInfoChange} />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="userEmail">Email</Label>
-                    <Input id="userEmail" name="email" type="email" value={user.email || ''} disabled />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="userPhone">Phone</Label>
-                    <Input id="userPhone" name="phone" type="tel" value={personalInfo.phone} onChange={handlePersonalInfoChange} placeholder="+1 (555) 123-4567" />
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="flex items-center gap-3">
-                    <User className="h-5 w-5 text-muted-foreground" />
-                    <span className="font-medium">{user.name || 'N/A'}</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Mail className="h-5 w-5 text-muted-foreground" />
-                    <span className="font-medium">{user.email || 'N/A'}</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Phone className="h-5 w-5 text-muted-foreground" />
-                    <span className="font-medium">{user.phone || 'N/A'}</span>
-                  </div>
-                </>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle>Farm Information</CardTitle>
-              {isAdmin && (
-                <Button variant="outline" size="sm" onClick={() => isEditingFarmInfo ? handleSaveFarmInfo() : setIsEditingFarmInfo(true)}>
-                  {isEditingFarmInfo ? 'Save' : 'Edit'}
-                </Button>
-              )}
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {isEditingFarmInfo && isAdmin ? (
-                <>
-                  <div className="grid gap-2">
-                    <Label htmlFor="farmName">Farm Name</Label>
-                    <Input id="farmName" name="name" value={farmInfo.name} onChange={handleFarmInfoChange} />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="farmSize">Farm Size</Label>
-                    <Input id="farmSize" name="size" value={farmInfo.size} onChange={handleFarmInfoChange} />
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="grid gap-2">
-                      <Label htmlFor="latitude">Latitude</Label>
-                      <Input id="latitude" name="latitude" value={farmInfo.latitude} onChange={handleFarmInfoChange} placeholder="e.g. 36.7783" />
-                    </div>
-                    <div className="grid gap-2">
-                      <Label htmlFor="longitude">Longitude</Label>
-                      <Input id="longitude" name="longitude" value={farmInfo.longitude} onChange={handleFarmInfoChange} placeholder="e.g. -119.4179" />
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">Farm Name</span>
-                    <span className="font-medium">{user.farmInfo?.name || 'N/A'}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">Farm Size</span>
-                    <span className="font-medium">{user.farmInfo?.size || 'N/A'}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">Location</span>
-                    {user.farmInfo?.latitude && user.farmInfo?.longitude ? (
-                      <Button asChild variant="link" className="p-0 h-auto">
-                        <Link href={`https://www.google.com/maps/search/?api=1&query=${user.farmInfo.latitude},${user.farmInfo.longitude}`} target="_blank" rel="noopener noreferrer">
-                          <MapPin className="mr-2 h-4 w-4" />
-                          View on Map
-                        </Link>
-                      </Button>
-                    ) : (
-                      <span className="font-medium">Not Set</span>
-                    )}
-                  </div>
-                </>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Account Actions</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col sm:flex-row gap-4">
-              <Button>
-                <KeyRound className="mr-2" />
-                Change Password
-              </Button>
-              <Button variant="destructive" onClick={handleLogout}>
-                <LogOut className="mr-2" />
-                Log Out
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
-
-        <div className="space-y-8">
-          <Card>
-            <CardHeader>
-              <CardTitle>Preferences</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid gap-2">
-                <Label htmlFor="language">
-                  <Globe className="inline-block mr-2 h-4 w-4" />
-                  Language
-                </Label>
-                <Select defaultValue="en-us">
-                  <SelectTrigger id="language">
-                    <SelectValue placeholder="Select language" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="en-us">English (US)</SelectItem>
-                    <SelectItem value="es-es">Español</SelectItem>
-                    <SelectItem value="fr-fr">Français</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="grid gap-2">
-                <Label>
-                  <Ruler className="inline-block mr-2 h-4 w-4" />
-                  Measurement Units
-                </Label>
-                <RadioGroup defaultValue="metric" className="flex gap-4">
-                  <div>
-                    <RadioGroupItem value="metric" id="metric" className="peer sr-only" />
-                    <Label htmlFor="metric" className="flex items-center justify-center cursor-pointer rounded-md border-2 border-muted bg-popover p-2 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
-                      Metric
-                    </Label>
-                  </div>
-                  <div>
-                    <RadioGroupItem value="imperial" id="imperial" className="peer sr-only" />
-                    <Label htmlFor="imperial" className="flex items-center justify-center cursor-pointer rounded-md border-2 border-muted bg-popover p-2 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
-                      Imperial
-                    </Label>
-                  </div>
-                </RadioGroup>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Activity Stats</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-wrap gap-2">
-              <Badge variant="secondary" className="py-2 px-3">
-                <ShieldAlert className="mr-2 h-4 w-4 text-primary" />
-                142 Alerts Handled
-              </Badge>
-              <Badge variant="secondary" className="py-2 px-3">
-                <LogIn className="mr-2 h-4 w-4 text-primary" />
-                Last login: 2h ago
-              </Badge>
-              <Badge variant="secondary" className="py-2 px-3">
-                <Share2 className="mr-2 h-4 w-4 text-primary" />
-                6 Nodes Configured
-              </Badge>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Farm Information</CardTitle>
+          <CardDescription>Details about the farm you are monitoring.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+            <div className="space-y-2">
+                <Label htmlFor="name">Farm Name</Label>
+                <Input id="name" name="name" value={farmInfo?.name || ''} onChange={handleFarmInfoChange} />
+            </div>
+             <div className="space-y-2">
+                <Label htmlFor="size">Farm Size (e.g., 120 hectares)</Label>
+                <Input id="size" name="size" value={farmInfo?.size || ''} onChange={handleFarmInfoChange} />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                    <Label htmlFor="latitude">Latitude</Label>
+                    <Input id="latitude" name="location.latitude" value={farmInfo?.location?.latitude || ''} onChange={handleFarmInfoChange} />
+                </div>
+                 <div className="space-y-2">
+                    <Label htmlFor="longitude">Longitude</Label>
+                    <Input id="longitude" name="location.longitude" value={farmInfo?.location?.longitude || ''} onChange={handleFarmInfoChange} />
+                </div>
+            </div>
+        </CardContent>
+      </Card>
+      
+       <div className="flex flex-col sm:flex-row gap-4">
+          <Button onClick={handleSaveChanges} disabled={!isChanged || isSaving} className="w-full sm:w-auto">
+             {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+             Save Changes
+          </Button>
+           <Button onClick={handleLogout} variant="destructive" className="w-full sm:w-auto">
+             Logout
+           </Button>
+       </div>
     </div>
   );
 }

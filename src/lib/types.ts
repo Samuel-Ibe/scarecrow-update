@@ -3,11 +3,16 @@ export type User = {
   uid: string;
   name: string | null;
   email: string | null;
-  role?: 'admin' | 'viewer';
+  role?: 'admin' | 'user';
   phone?: string;
-  farmInfo?: {
-    name: string;
-    size: string;
+
+};
+export type FarmInfo = {
+  id: string; // unique identifier for the farm (doc id in Firestore, for example)
+  name: string;
+  ownerUid: string; // links farm to a User
+  size: string; // e.g. "120 hectares"
+  location: {
     latitude: string;
     longitude: string;
   };

@@ -1,6 +1,4 @@
-
 'use client';
-
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import {
   onAuthStateChanged,
@@ -8,11 +6,10 @@ import {
   signInWithEmailAndPassword,
   signOut,
   updateProfile,
-  type User as FirebaseUser,
 } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
-import type { User } from '@/lib/types';
-
+import { doc, setDoc, getDoc, updateDoc } from 'firebase/firestore';
+import { auth, getDB } from '@/lib/firebase';
+import type { User, FarmInfo } from '@/lib/types';
 
 interface AuthContextType {
   user: User | null;
@@ -30,29 +27,35 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
-        if (firebaseUser) {
-            // In a real app, you'd fetch the full user profile from a database here.
-            // For this mock, we'll assign a role based on the email.
-            const isAdmin = firebaseUser.email === 'admin@sentinel.com';
-            const mockUser: User = {
-                uid: firebaseUser.uid,
-                name: firebaseUser.displayName,
-                email: firebaseUser.email,
-                role: isAdmin ? 'admin' : 'viewer',
-                phone: '+1 (555) 123-4567',
-                farmInfo: {
-                    name: 'Green Valley Farms',
-                    size: '120 Hectares',
-                    latitude: '36.7783',
-                    longitude: '-119.4179'
-                }
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (firebaseUser) {
+        try {
+          const db = await getDB();
+          const userRef = doc(db, 'users', firebaseUser.uid);
+          const userSnap = await getDoc(userRef);
+
+          if (userSnap.exists()) {
+            setUser(userSnap.data() as User);
+          } else {
+            // This case might happen if the DB entry failed during signup
+            // or for an existing Firebase Auth user without a DB record.
+            const newUser: User = {
+              uid: firebaseUser.uid,
+              name: firebaseUser.displayName || '',
+              email: firebaseUser.email || '',
+              phone: '',
+              role: 'user', // Default role
             };
-            setUser(mockUser);
-        } else {
-            setUser(null);
+            await setDoc(userRef, newUser);
+            setUser(newUser);
+          }
+        } catch (error) {
+          console.error('❌ Error fetching user data:', error);
         }
-        setLoading(false);
+      } else {
+        setUser(null);
+      }
+      setLoading(false);
     });
 
     return () => unsubscribe();
@@ -65,46 +68,73 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const signup = async (name: string, email: string, password: string): Promise<void> => {
     const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-    if (userCredential.user) {
-      await updateProfile(userCredential.user, { displayName: name });
-      // This will trigger onAuthStateChanged to log the user in with mock data.
+    const firebaseUser = userCredential.user;
+    if (firebaseUser) {
+      await updateProfile(firebaseUser, { displayName: name });
+      
+      const db = await getDB();
+
+      // Create user document
+      const newUser: User = {
+        uid: firebaseUser.uid,
+        name,
+        email,
+        phone: '',
+        role: 'user', // Default role
+      };
+      const userRef = doc(db, 'users', newUser.uid);
+      await setDoc(userRef, newUser);
+      
+      // Create a corresponding farm document
+      const farmId = `${firebaseUser.uid}-farm`;
+      const newFarm: FarmInfo = {
+        id: farmId,
+        ownerUid: firebaseUser.uid,
+        name: `${name}'s Farm`,
+        size: 'Not set',
+        location: { latitude: '0', longitude: '0' },
+      };
+      const farmRef = doc(db, "farms", farmId);
+      await setDoc(farmRef, newFarm);
+      
+      // Set user in local state
+      setUser(newUser);
     }
   };
 
   const updateUser = async (data: Partial<User>) => {
-    if (!user) throw new Error("No user is logged in.");
-    
-    // This is a mock update. In a real app, this would write to a database.
-    console.log("Updating user with:", data);
-    const updatedUser = { ...user, ...data };
-    
-    // If farmInfo is part of the update, merge it.
-    if (data.farmInfo) {
-        updatedUser.farmInfo = { ...user.farmInfo, ...data.farmInfo };
-    }
+    if (!user) throw new Error('No user is logged in.');
 
-    setUser(updatedUser);
-    await new Promise(resolve => setTimeout(resolve, 500)); // Simulate async operation
+    const updatedUser: User = {
+      ...user,
+      ...data,
+    };
+
+    try {
+      const db = await getDB();
+      const userRef = doc(db, 'users', user.uid);
+      await updateDoc(userRef, data);
+      setUser(updatedUser);
+    } catch (error) {
+      console.error('❌ Error updating user in Firestore:', error);
+      throw error;
+    }
   };
 
   const logout = async () => {
     await signOut(auth);
   };
-  
-  const value = { 
+
+  const value = {
     user,
     login,
     signup,
-    logout, 
+    logout,
     updateUser,
     loading,
   };
 
-  return (
-    <AuthContext.Provider value={value}>
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
 export const useAuth = () => {
