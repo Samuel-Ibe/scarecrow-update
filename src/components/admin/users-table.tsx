@@ -2,6 +2,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -9,7 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MoreHorizontal, Trash2, Pencil, UserPlus } from 'lucide-react';
+import { MoreHorizontal, Trash2, Pencil, UserPlus, Tractor } from 'lucide-react';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -25,7 +26,6 @@ import {
     DialogHeader,
     DialogTitle,
     DialogFooter,
-    DialogTrigger,
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -49,13 +49,12 @@ const UserSchema = z.object({
   name: z.string().min(1, { message: "Name is required." }),
   email: z.string().email({ message: "Invalid email address." }),
   role: z.enum(['admin', 'viewer'], { required_error: "Role is required." }),
-  farmName: z.string().optional(),
-  nodes: z.coerce.number().optional(),
 });
 
 
 export default function UsersTable() {
   const { toast } = useToast();
+  const router = useRouter();
   const [users, setUsers] = useState<MockUser[]>(initialMockUsers);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [userToDelete, setUserToDelete] = useState<MockUser | null>(null);
@@ -67,29 +66,22 @@ export default function UsersTable() {
 
   const onSubmit = (data: z.infer<typeof UserSchema>) => {
     if (editingUser) {
-      // Edit existing user
+      // Edit existing user's personal info
       const updatedUsers = users.map(user => 
         user.uid === editingUser.uid 
-        ? { 
-            ...user, 
-            ...data,
-            lastLogin: user.lastLogin, // Keep original lastLogin
-            uid: user.uid, // Keep original uid
-            farmName: data.role === 'admin' ? 'N/A' : data.farmName || user.farmName,
-            nodes: data.role === 'admin' ? 0 : data.nodes || user.nodes
-          } 
+        ? { ...user, ...data }
         : user
       );
       setUsers(updatedUsers);
-      toast({ title: "User Updated", description: `${data.name} has been updated.` });
+      toast({ title: "User Updated", description: `${data.name}'s details have been updated.` });
     } else {
       // Add new user
       const newUser: MockUser = {
         uid: `user${Math.floor(Math.random() * 1000)}`, // Generate a random ID for mock purposes
         lastLogin: new Date().toISOString(),
+        farmName: data.role === 'admin' ? 'N/A' : 'New Farm',
+        nodes: data.role === 'admin' ? 0 : 0,
         ...data,
-        farmName: data.role === 'admin' ? 'N/A' : data.farmName || 'New Farm',
-        nodes: data.role === 'admin' ? 0 : data.nodes || 0,
       };
       setUsers(prev => [...prev, newUser]);
       toast({ title: "User Added", description: `${data.name} has been added.` });
@@ -106,16 +98,20 @@ export default function UsersTable() {
       name: user.name,
       email: user.email,
       role: user.role,
-      farmName: user.farmName,
-      nodes: user.nodes
     });
     setIsFormOpen(true);
   };
   
   const handleAddClick = () => {
     setEditingUser(null);
-    form.reset({ name: '', email: '', role: 'viewer', farmName: '', nodes: 0 });
+    form.reset({ name: '', email: '', role: 'viewer' });
     setIsFormOpen(true);
+  };
+
+  const handleEditFarmClick = (user: MockUser) => {
+    if (user.role === 'viewer') {
+      router.push(`/admin/users/${user.uid}/edit`);
+    }
   };
 
   const handleDelete = (uid: string) => {
@@ -146,13 +142,13 @@ export default function UsersTable() {
           </Button>
         </div>
 
-        {/* Form Dialog */}
+        {/* Form Dialog for Personal Info */}
         <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>{editingUser ? 'Edit User' : 'Add New User'}</DialogTitle>
+                    <DialogTitle>{editingUser ? 'Edit Personal Details' : 'Add New User'}</DialogTitle>
                     <DialogDescription>
-                        {editingUser ? 'Update the details for this user.' : 'Enter the details for the new user.'}
+                        {editingUser ? 'Update the personal details for this user.' : 'Enter the details for the new user.'}
                     </DialogDescription>
                 </DialogHeader>
                 <Form {...form}>
@@ -247,8 +243,14 @@ export default function UsersTable() {
                           <DropdownMenuLabel>Actions</DropdownMenuLabel>
                            <DropdownMenuItem onClick={() => handleEditClick(user)}>
                                 <Pencil className="mr-2 h-4 w-4"/>
-                                Edit User
+                                Edit Personal Details
                            </DropdownMenuItem>
+                           {user.role === 'viewer' && (
+                            <DropdownMenuItem onClick={() => handleEditFarmClick(user)}>
+                                <Tractor className="mr-2 h-4 w-4"/>
+                                Edit Farm Details
+                            </DropdownMenuItem>
+                           )}
                           <DropdownMenuSeparator />
                           <DropdownMenuItem className="text-destructive" onClick={() => setUserToDelete(user)}>
                             <Trash2 className="mr-2 h-4 w-4" />
