@@ -1,15 +1,17 @@
 
+
 export type User = {
-  farmInfo: { name: string; size: string; latitude: string; longitude: string; };
   uid: string;
   name: string | null;
   email: string | null;
-  role?: 'admin' | 'user';
+  role?: 'admin' | 'viewer';
   phone?: string;
-
+  farmId: string; // Link to the farm document
+  farmInfo: FarmInfo; // Denormalized farm info for easy access
 };
+
 export type FarmInfo = {
-  id: string; // unique identifier for the farm (doc id in Firestore, for example)
+  id: string; // unique identifier for the farm (doc id in Firestore)
   name: string;
   ownerUid: string; // links farm to a User
   size: string; // e.g. "120 hectares"

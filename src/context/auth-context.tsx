@@ -10,9 +10,9 @@ import {
   updateProfile,
   type User as FirebaseUser,
 } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { auth, getDB } from '@/lib/firebase';
-import type { User } from '@/lib/types';
+import type { User, FarmInfo } from '@/lib/types';
 
 
 interface AuthContextType {
@@ -38,26 +38,49 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             const userDoc = await getDoc(userDocRef);
 
             if (userDoc.exists()) {
-                // If user document exists, create user from DB data
+                const userData = userDoc.data() as Omit<User, 'uid' | 'farmInfo'> & { farmId?: string };
+
+                let farmInfo: FarmInfo | null = null;
+                // Fetch farm info if farmId exists
+                if (userData.farmId) {
+                    const farmDocRef = doc(db, "farms", userData.farmId);
+                    const farmDoc = await getDoc(farmDocRef);
+                    if (farmDoc.exists()) {
+                        farmInfo = { id: farmDoc.id, ...farmDoc.data() } as FarmInfo;
+                    }
+                }
+                
+                // Fallback to a default farm info object if none is found
+                if (!farmInfo) {
+                    farmInfo = {
+                        id: 'default-farm',
+                        name: 'My Farm',
+                        size: '0 Hectares',
+                        location: { latitude: '0', longitude: '0' },
+                        ownerUid: firebaseUser.uid,
+                    };
+                }
+                
                 setUser({
                     uid: firebaseUser.uid,
-                    ...userDoc.data()
+                    ...userData,
+                    farmInfo: farmInfo,
                 } as User);
+
             } else {
-                // Fallback for when user exists in Auth but not Firestore (e.g. during signup)
-                // This uses mock data as a temporary profile.
-                const isAdmin = firebaseUser.email === 'admin@sentinel.com';
-                const mockUser: User = {
+                 // Fallback for brand new user during signup flow
+                 const mockUser: User = {
                     uid: firebaseUser.uid,
                     name: firebaseUser.displayName,
                     email: firebaseUser.email,
-                    role: isAdmin ? 'admin' : 'viewer',
-                    phone: '+1 (555) 123-4567',
+                    role: 'viewer',
+                    farmId: '',
                     farmInfo: {
-                        name: 'Green Valley Farms',
-                        size: '120 Hectares',
-                        latitude: '36.7783',
-                        longitude: '-119.4179'
+                        id: 'default-farm',
+                        name: 'My Farm',
+                        size: '0 Hectares',
+                        location: { latitude: '0', longitude: '0' },
+                        ownerUid: firebaseUser.uid,
                     }
                 };
                 setUser(mockUser);
@@ -78,27 +101,90 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const signup = async (name: string, email: string, password: string): Promise<void> => {
     const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-    if (userCredential.user) {
-      await updateProfile(userCredential.user, { displayName: name });
-      // This will trigger onAuthStateChanged to log the user in.
-      // A full implementation would also create the user document in Firestore here.
+    const firebaseUser = userCredential.user;
+    if (firebaseUser) {
+      await updateProfile(firebaseUser, { displayName: name });
+      
+      const db = await getDB();
+
+      // Create a new farm for the user
+      const farmRef = doc(db, "farms", `farm_${firebaseUser.uid}`);
+      const newFarm = {
+        name: `${name}'s Farm`,
+        ownerUid: firebaseUser.uid,
+        size: '1 Hectare',
+        location: { latitude: '0.0', longitude: '0.0' },
+      };
+      await setDoc(farmRef, newFarm);
+
+      // Create the user document and link it to the farm
+      const userRef = doc(db, "users", firebaseUser.uid);
+      const newUser = {
+        name: name,
+        email: email,
+        role: 'viewer', // All new signups are viewers by default
+        farmId: farmRef.id,
+      };
+      await setDoc(userRef, newUser);
+
+      // Trigger a state update by setting a temporary user object
+      // onAuthStateChanged will then run and load the real data
+       setUser({
+            uid: firebaseUser.uid,
+            name: newUser.name,
+            email: newUser.email,
+            role: newUser.role,
+            farmId: newUser.farmId,
+            farmInfo: { id: farmRef.id, ...newFarm } as FarmInfo,
+       });
+
     }
   };
 
-  const updateUser = async (data: Partial<User>) => {
+  const updateUser = async (data: Partial<User & { farmInfo: Partial<FarmInfo> }>) => {
     if (!user) throw new Error("No user is logged in.");
     
-    // This is a mock update. In a real app, this would write to a database.
-    console.log("Updating user with:", data);
-    const updatedUser = { ...user, ...data };
-    
-    // If farmInfo is part of the update, merge it.
-    if (data.farmInfo) {
-        updatedUser.farmInfo = { ...user.farmInfo, ...data.farmInfo };
+    const db = await getDB();
+    const userUpdates: Partial<User> = {};
+    if (data.name) userUpdates.name = data.name;
+    if (data.phone) userUpdates.phone = data.phone;
+
+    // Update user document if there are changes
+    if (Object.keys(userUpdates).length > 0) {
+        const userRef = doc(db, "users", user.uid);
+        await updateDoc(userRef, userUpdates);
     }
 
+    // Update farm document if there are changes
+    if (data.farmInfo && user.farmInfo.id) {
+        const farmRef = doc(db, "farms", user.farmInfo.id);
+        const farmUpdates: Partial<FarmInfo> = {};
+        const locUpdates: Partial<FarmInfo['location']> = {};
+
+        if (data.farmInfo.name) farmUpdates.name = data.farmInfo.name;
+        if (data.farmInfo.size) farmUpdates.size = data.farmInfo.size;
+        
+        if (data.farmInfo.location?.latitude) locUpdates.latitude = data.farmInfo.location.latitude;
+        if (data.farmInfo.location?.longitude) locUpdates.longitude = data.farmInfo.location.longitude;
+
+        if (Object.keys(locUpdates).length > 0) {
+            farmUpdates.location = { ...user.farmInfo.location, ...locUpdates };
+        }
+        
+        if (Object.keys(farmUpdates).length > 0) {
+            await updateDoc(farmRef, farmUpdates);
+        }
+    }
+
+    // Update local state optimistically
+    const updatedUser = { ...user, ...userUpdates };
+    if (data.farmInfo) {
+        updatedUser.farmInfo = { ...updatedUser.farmInfo, ...data.farmInfo };
+        if (data.farmInfo.location) {
+             updatedUser.farmInfo.location = { ...updatedUser.farmInfo.location, ...data.farmInfo.location };
+        }
+    }
     setUser(updatedUser);
-    await new Promise(resolve => setTimeout(resolve, 500)); // Simulate async operation
   };
 
   const logout = async () => {

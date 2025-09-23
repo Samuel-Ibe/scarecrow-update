@@ -31,6 +31,7 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import imageData from '@/lib/placeholder-images.json';
+import { FarmInfo } from "@/lib/types";
 
 export default function SettingsPage() {
   const { user, logout, updateUser, loading } = useAuth();
@@ -45,11 +46,13 @@ export default function SettingsPage() {
   });
 
   const [isEditingFarmInfo, setIsEditingFarmInfo] = useState(false);
-  const [farmInfo, setFarmInfo] = useState({
+  const [farmInfo, setFarmInfo] = useState<Partial<FarmInfo>>({
     name: '',
     size: '',
-    latitude: '',
-    longitude: '',
+    location: {
+      latitude: '',
+      longitude: '',
+    }
   });
 
   useEffect(() => {
@@ -58,12 +61,16 @@ export default function SettingsPage() {
         name: user.name || '',
         phone: user.phone || '',
       });
-      setFarmInfo(user.farmInfo || {
-        name: 'Green Valley Farms',
-        size: '120 Hectares',
-        latitude: '36.7783',
-        longitude: '-119.4179',
-      });
+      if (user.farmInfo) {
+        setFarmInfo({
+            name: user.farmInfo.name,
+            size: user.farmInfo.size,
+            location: {
+                latitude: user.farmInfo.location.latitude,
+                longitude: user.farmInfo.location.longitude,
+            }
+        });
+      }
     }
   }, [user]);
 
@@ -92,12 +99,22 @@ export default function SettingsPage() {
 
   const handleFarmInfoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setFarmInfo(prev => ({ ...prev, [name]: value }));
+    if (name === 'latitude' || name === 'longitude') {
+        setFarmInfo(prev => ({
+            ...prev,
+            location: {
+                ...prev.location,
+                [name]: value,
+            }
+        }));
+    } else {
+        setFarmInfo(prev => ({ ...prev, [name]: value }));
+    }
   };
 
   const handleSaveFarmInfo = async () => {
     try {
-      await updateUser({ farmInfo });
+      await updateUser({ farmInfo: farmInfo as FarmInfo });
       setIsEditingFarmInfo(false);
       toast({
         title: "Farm Information Saved",
@@ -231,11 +248,11 @@ export default function SettingsPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="grid gap-2">
                       <Label htmlFor="latitude">Latitude</Label>
-                      <Input id="latitude" name="latitude" value={farmInfo.latitude} onChange={handleFarmInfoChange} placeholder="e.g. 36.7783" />
+                      <Input id="latitude" name="latitude" value={farmInfo.location?.latitude} onChange={handleFarmInfoChange} placeholder="e.g. 36.7783" />
                     </div>
                     <div className="grid gap-2">
                       <Label htmlFor="longitude">Longitude</Label>
-                      <Input id="longitude" name="longitude" value={farmInfo.longitude} onChange={handleFarmInfoChange} placeholder="e.g. -119.4179" />
+                      <Input id="longitude" name="longitude" value={farmInfo.location?.longitude} onChange={handleFarmInfoChange} placeholder="e.g. -119.4179" />
                     </div>
                   </div>
                 </>
@@ -251,9 +268,9 @@ export default function SettingsPage() {
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-muted-foreground">Location</span>
-                    {user.farmInfo?.latitude && user.farmInfo?.longitude ? (
+                    {user.farmInfo?.location?.latitude && user.farmInfo?.location?.longitude ? (
                       <Button asChild variant="link" className="p-0 h-auto">
-                        <Link href={`https://www.google.com/maps/search/?api=1&query=${user.farmInfo.latitude},${user.farmInfo.longitude}`} target="_blank" rel="noopener noreferrer">
+                        <Link href={`https://www.google.com/maps/search/?api=1&query=${user.farmInfo.location.latitude},${user.farmInfo.location.longitude}`} target="_blank" rel="noopener noreferrer">
                           <MapPin className="mr-2 h-4 w-4" />
                           View on Map
                         </Link>
