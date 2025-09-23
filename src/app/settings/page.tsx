@@ -10,9 +10,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Pencil,
-  ShieldAlert,
-  LogIn,
-  Share2,
   MapPin,
   Globe,
   KeyRound,
@@ -24,7 +21,6 @@ import {
 } from 'lucide-react';
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useAuth } from "@/context/auth-context";
 import { Input } from "@/components/ui/input";
@@ -326,26 +322,6 @@ export default function SettingsPage() {
                   </div>
                 </RadioGroup>
               </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Activity Stats</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-wrap gap-2">
-              <Badge variant="secondary" className="py-2 px-3">
-                <ShieldAlert className="mr-2 h-4 w-4 text-primary" />
-                142 Alerts Handled
-              </Badge>
-              <Badge variant="secondary" className="py-2 px-3">
-                <LogIn className="mr-2 h-4 w-4 text-primary" />
-                Last login: 2h ago
-              </Badge>
-              <Badge variant="secondary" className="py-2 px-3">
-                <Share2 className="mr-2 h-4 w-4 text-primary" />
-                6 Nodes Configured
-              </Badge>
             </CardContent>
           </Card>
         </div>
