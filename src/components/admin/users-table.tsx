@@ -80,7 +80,7 @@ export default function UsersTable() {
         uid: `user${Math.floor(Math.random() * 1000)}`, // Generate a random ID for mock purposes
         lastLogin: new Date().toISOString(),
         farmName: data.role === 'admin' ? 'N/A' : 'New Farm',
-        nodes: data.role === 'admin' ? 0 : 0,
+        nodes: data.role === 'admin' ? 0 : 1, // Default to 1 node for new viewers
         ...data,
       };
       setUsers(prev => [...prev, newUser]);
@@ -217,7 +217,6 @@ export default function UsersTable() {
               <TableHead>Email</TableHead>
               <TableHead>Role</TableHead>
               <TableHead>Farm</TableHead>
-              <TableHead>Nodes</TableHead>
               <TableHead>Last Login</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
@@ -229,7 +228,6 @@ export default function UsersTable() {
                 <TableCell>{user.email}</TableCell>
                 <TableCell>{getRoleBadge(user.role)}</TableCell>
                 <TableCell>{user.farmName}</TableCell>
-                <TableCell>{user.nodes}</TableCell>
                 <TableCell>{formatDistanceToNow(new Date(user.lastLogin), { addSuffix: true })}</TableCell>
                 <TableCell className="text-right">
                    <DropdownMenu>

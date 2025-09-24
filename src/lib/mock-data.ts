@@ -4,52 +4,31 @@ import { subDays, subHours, subMinutes } from 'date-fns';
 
 const now = new Date('2025-06-25T12:00:00.000Z');
 
-const generateMockNodes = (count: number): Node[] => {
-  const nodes: Node[] = [];
-  for (let i = 1; i <= count; i++) {
-    const id = `FS-N${String(i).padStart(3, '0')}`;
-    const status = Math.random() > 0.2 ? 'active' : 'inactive';
-    const battery = status === 'inactive' && Math.random() > 0.5 ? 0 : Math.floor(Math.random() * 101);
-    let health: Node['health'] = 'ok';
-    if (battery < 20 && battery > 0) {
-        health = 'warning';
-    } else if (battery === 0 || (status === 'inactive' && Math.random() > 0.7)) {
-        health = 'error';
-    }
-
-    nodes.push({
-      id,
-      location: { x: Math.floor(Math.random() * 200), y: Math.floor(Math.random() * 200) },
-      status,
-      lastPing: subMinutes(now, Math.floor(Math.random() * 60 * (status === 'active' ? 1 : 24))).toISOString(),
-      battery,
-      health,
-    });
-  }
-  return nodes;
-};
-
-export const mockNodes: Node[] = generateMockNodes(12);
-
+// All mock data now refers to a single prototype node: FS-N001
+export const mockNodes: Node[] = [
+  {
+    id: 'FS-N001',
+    location: { x: 100, y: 150 },
+    status: 'active',
+    lastPing: subMinutes(now, 5).toISOString(),
+    battery: 95,
+    health: 'ok',
+  },
+];
 
 export const mockAlerts: Alert[] = [
   { id: 'A001', nodeId: 'FS-N001', timestamp: subMinutes(now, 15).toISOString(), severity: 'low' },
-  { id: 'A002', nodeId: 'FS-N002', timestamp: subHours(now, 1).toISOString(), severity: 'medium', photoUrl: 'https://picsum.photos/seed/farmland-drone/600/400' },
-  { id: 'A003', nodeId: 'FS-N004', timestamp: subHours(now, 3).toISOString(), severity: 'high' },
+  { id: 'A002', nodeId: 'FS-N001', timestamp: subHours(now, 1).toISOString(), severity: 'medium', photoUrl: 'https://picsum.photos/seed/farmland-drone/600/400' },
+  { id: 'A003', nodeId: 'FS-N001', timestamp: subHours(now, 3).toISOString(), severity: 'high' },
   { id: 'A004', nodeId: 'FS-N001', timestamp: subDays(now, 1).toISOString(), severity: 'medium' },
-  { id: 'A005', nodeId: 'FS-N003', timestamp: subDays(now, 1).toISOString(), severity: 'low' },
-  { id: 'A006', nodeId: 'FS-N002', timestamp: subDays(now, 2).toISOString(), severity: 'high', photoUrl: 'https://picsum.photos/seed/farmland-alert/600/400' },
-  { id: 'A007', nodeId: 'FS-N006', timestamp: subMinutes(now, 5).toISOString(), severity: 'high' },
+  { id: 'A005', nodeId: 'FS-N001', timestamp: subDays(now, 1).toISOString(), severity: 'low' },
 ];
 
 export const mockLogs: Log[] = [
-    { id: 'L001', timestamp: subMinutes(now, 5).toISOString(), nodeId: 'FS-N006', eventType: 'alert', details: 'High severity alert triggered.' },
-    { id: 'L002', timestamp: subMinutes(now, 15).toISOString(), nodeId: 'FS-N001', eventType: 'alert', details: 'Low severity alert triggered.' },
-    { id: 'L003', timestamp: subMinutes(now, 20).toISOString(), eventType: 'system', details: 'System check completed successfully.' },
-    { id: 'L004', timestamp: subHours(now, 1).toISOString(), nodeId: 'FS-N002', eventType: 'alert', details: 'Medium severity alert triggered.' },
-    { id: 'L005', timestamp: subHours(now, 6).toISOString(), nodeId: 'FS-N003', eventType: 'disconnection', details: 'Node lost connection.' },
-    { id: 'L006', timestamp: subHours(now, 7).toISOString(), nodeId: 'FS-N003', eventType: 'connection', details: 'Node re-established connection.' },
-    { id: 'L007', timestamp: subDays(now, 2).toISOString(), nodeId: 'FS-N005', eventType: 'disconnection', details: 'Node offline. Battery depleted.' },
+    { id: 'L001', timestamp: subMinutes(now, 15).toISOString(), nodeId: 'FS-N001', eventType: 'alert', details: 'Low severity alert triggered.' },
+    { id: 'L002', timestamp: subMinutes(now, 20).toISOString(), eventType: 'system', details: 'System check completed successfully.' },
+    { id: 'L003', timestamp: subHours(now, 1).toISOString(), nodeId: 'FS-N001', eventType: 'alert', details: 'Medium severity alert triggered.' },
+    { id: 'L004', timestamp: subHours(now, 7).toISOString(), nodeId: 'FS-N001', eventType: 'connection', details: 'Node re-established connection.' },
 ];
 
 export const mockDetectionFrequency = [
@@ -68,12 +47,12 @@ export const mockDetectionFrequency = [
 ];
 
 export const mockNodeActivations = [
-  { time: '00:00', 'FS-N001': 2, 'FS-N002': 1, 'FS-N004': 3, 'FS-N006': 1 },
-  { time: '04:00', 'FS-N001': 5, 'FS-N002': 4, 'FS-N004': 6, 'FS-N006': 3 },
-  { time: '08:00', 'FS-N001': 15, 'FS-N002': 10, 'FS-N004': 20, 'FS-N006': 8 },
-  { time: '12:00', 'FS-N001': 10, 'FS-N002': 8, 'FS-N004': 12, 'FS-N006': 5 },
-  { time: '16:00', 'FS-N001': 18, 'FS-N002': 14, 'FS-N004': 25, 'FS-N006': 12 },
-  { time: '20:00', 'FS-N001': 8, 'FS-N002': 5, 'FS-N004': 10, 'FS-N006': 4 },
+  { time: '00:00', 'FS-N001': 2 },
+  { time: '04:00', 'FS-N001': 5 },
+  { time: '08:00', 'FS-N001': 15 },
+  { time: '12:00', 'FS-N001': 10 },
+  { time: '16:00', 'FS-N001': 18 },
+  { time: '20:00', 'FS-N001': 8 },
 ];
 
 export const mockDeterrentResponses = [
