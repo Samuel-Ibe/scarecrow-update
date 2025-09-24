@@ -1,4 +1,5 @@
-import { initializeApp, getApps, getApp } from 'firebase/app';
+// lib/firebase.ts
+import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
@@ -11,15 +12,7 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-// Check for missing or placeholder API key
-if (!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('your_api_key')) {
-  throw new Error('Firebase API key is missing or is still a placeholder. Please update your .env file with the correct credentials from your Firebase project settings.');
-}
+const app = initializeApp(firebaseConfig);
 
-
-// Initialize Firebase for SSR
-const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
-const auth = getAuth(app);
-const db = getFirestore(app);
-
-export { app, auth, db };
+export const auth = getAuth(app);
+export const db = getFirestore(app);

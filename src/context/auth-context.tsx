@@ -1,140 +1,148 @@
-
 'use client';
 
-import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import {
-  onAuthStateChanged,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut,
+  onAuthStateChanged,
   updateProfile,
-  type User as FirebaseUser,
+  User as FirebaseUser,
 } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
-import type { User } from '@/lib/types';
+import {
+  doc,
+  getDoc,
+  setDoc,
+  updateDoc,
+} from 'firebase/firestore';
+import { auth, db } from '@/lib/firebase'; // make sure you export `auth` and `db` from firebase.ts
 
-
-interface AuthContextType {
-  user: User | null;
-  login: (email: string, password: string) => Promise<void>;
-  signup: (name: string, email: string, password: string) => Promise<void>;
-  logout: () => void;
-  updateUser: (data: Partial<User>) => Promise<void>;
-  loading: boolean;
+// -------------------
+// Types
+// -------------------
+interface FarmInfo {
+  name: string;
+  size: string;
+  latitude: string;
+  longitude: string;
 }
 
+interface UserData {
+  uid: string;
+  email: string | null;
+  name?: string;
+  phone?: string;
+  role?: string;
+  farmInfo?: FarmInfo;
+}
+
+interface AuthContextType {
+  user: UserData | null;
+  loading: boolean;
+  signup: (name: string, email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<void>;
+  logout: () => Promise<void>;
+  updateUser: (data: Partial<UserData>) => Promise<void>;
+}
+
+// -------------------
+// Context
+// -------------------
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<UserData | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // -------------------
+  // Load user on auth change
+  // -------------------
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
-        if (firebaseUser) {
-            // If the user object is already set (e.g., from signup), don't overwrite it
-            // unless it's a different user. This helps prevent race conditions.
-            if (user && user.uid === firebaseUser.uid) {
-                setLoading(false);
-                return;
-            }
+    const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (firebaseUser) {
+        const userRef = doc(db, 'users', firebaseUser.uid);
+        const snap = await getDoc(userRef);
 
-            // In a real app, you'd fetch the full user profile from a database here.
-            // For this mock, we'll assign a role based on the email.
-            const isAdmin = firebaseUser.email === 'admin@sentinel.com';
-            const mockUser: User = {
-                uid: firebaseUser.uid,
-                name: firebaseUser.displayName,
-                email: firebaseUser.email,
-                role: isAdmin ? 'admin' : 'viewer',
-                phone: '+1 (555) 123-4567',
-                farmInfo: {
-                    name: 'Green Valley Farms',
-                    size: '120 Hectares',
-                    latitude: '36.7783',
-                    longitude: '-119.4179'
-                }
-            };
-            setUser(mockUser);
+        if (snap.exists()) {
+          setUser({ uid: firebaseUser.uid, ...snap.data() } as UserData);
         } else {
-            setUser(null);
+          // create default user doc
+          const newUser: UserData = {
+            uid: firebaseUser.uid,
+            email: firebaseUser.email,
+            name: firebaseUser.displayName || '',
+            phone: '',
+            role: 'farmer',
+            farmInfo: { name: '', size: '', latitude: '', longitude: '' },
+          };
+          await setDoc(userRef, newUser);
+          setUser(newUser);
         }
-        setLoading(false);
+      } else {
+        setUser(null);
+      }
+      setLoading(false);
     });
 
-    return () => unsubscribe();
-  }, [user]);
+    return () => unsub();
+  }, []);
 
-  const login = async (email: string, password: string): Promise<void> => {
+  // -------------------
+  // Auth functions
+  // -------------------
+  const signup = async (name: string, email: string, password: string) => {
+    const cred = await createUserWithEmailAndPassword(auth, email, password);
+
+    // update Firebase Auth displayName
+    if (auth.currentUser) {
+      await updateProfile(auth.currentUser, { displayName: name });
+    }
+
+    // create Firestore user doc
+    const userRef = doc(db, 'users', cred.user.uid);
+    const newUser: UserData = {
+      uid: cred.user.uid,
+      email,
+      name,
+      phone: '',
+      role: 'farmer',
+      farmInfo: { name: '', size: '', latitude: '', longitude: '' },
+    };
+    await setDoc(userRef, newUser);
+    setUser(newUser);
+  };
+
+  const login = async (email: string, password: string) => {
     await signInWithEmailAndPassword(auth, email, password);
-    // onAuthStateChanged will handle setting the user state
-  };
-
-  const signup = async (name: string, email: string, password: string): Promise<void> => {
-    setLoading(true);
-    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-    if (userCredential.user) {
-      await updateProfile(userCredential.user, { displayName: name });
-      
-      // Immediately create and set the user object to prevent race conditions
-      const newUser: User = {
-        uid: userCredential.user.uid,
-        name: name,
-        email: email,
-        role: 'viewer', // Default role for new signups
-        phone: '', // Default empty phone
-        farmInfo: { // Default farm info
-            name: `${name}'s Farm`,
-            size: '0 Hectares',
-            latitude: '0',
-            longitude: '0'
-        }
-      };
-      setUser(newUser);
-    }
-     setLoading(false);
-  };
-
-  const updateUser = async (data: Partial<User>) => {
-    if (!user) throw new Error("No user is logged in.");
-    
-    // This is a mock update. In a real app, this would write to a database.
-    console.log("Updating user with:", data);
-    const updatedUser = { ...user, ...data };
-    
-    // If farmInfo is part of the update, merge it.
-    if (data.farmInfo) {
-        updatedUser.farmInfo = { ...user.farmInfo, ...data.farmInfo };
-    }
-
-    setUser(updatedUser);
-    await new Promise(resolve => setTimeout(resolve, 500)); // Simulate async operation
+    // user state will be updated by onAuthStateChanged
   };
 
   const logout = async () => {
     await signOut(auth);
+    setUser(null);
   };
-  
-  const value = { 
-    user,
-    login,
-    signup,
-    logout, 
-    updateUser,
-    loading,
+
+  const updateUser = async (data: Partial<UserData>) => {
+    if (!user) return;
+    const userRef = doc(db, 'users', user.uid);
+    await updateDoc(userRef, data);
+    setUser((prev) => (prev ? { ...prev, ...data } : prev));
   };
 
   return (
-    <AuthContext.Provider value={value}>
+    <AuthContext.Provider
+      value={{ user, loading, signup, login, logout, updateUser }}
+    >
       {children}
     </AuthContext.Provider>
   );
-};
+}
 
+// -------------------
+// Hook
+// -------------------
 export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
+  return ctx;
 };
