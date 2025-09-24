@@ -1,34 +1,53 @@
 
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Helper function to check if a user is an admin
-    function isAdmin() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
-    }
-
-    // Users can read their own data, and admins can read/write any user's data
+    
+    // -----------------------
+    // USERS
+    // -----------------------
     match /users/{userId} {
-      allow read, update, delete: if request.auth.uid == userId || isAdmin();
+      // Admins can read/write all users
+      allow read, write: if isAdmin();
+
+      // User can read/update/delete their own document
+      allow read, update, delete: if request.auth != null && request.auth.uid == userId;
+
+      // Any authenticated user can create their doc at signup
       allow create: if request.auth != null;
     }
 
-    // Rules for farm data
+    // -----------------------
+    // FARMS
+    // -----------------------
     match /farms/{farmId} {
-      // Only authenticated users can read farm data
       allow read: if request.auth != null;
-      // Admins can create, update, and delete farm documents
-      allow write: if isAdmin();
 
-      // Rules for subcollections within a farm
-      match /{collection}/{docId} {
-        // Only authenticated users can read data from subcollections (nodes, alerts, logs)
+      // Only admins can create/update/delete farms
+      allow create, update, delete: if isAdmin();
+
+      // NODES inside a farm
+      match /nodes/{nodeId} {
         allow read: if request.auth != null;
-        // Admins have full write access to all subcollections
-        allow write: if isAdmin();
+        allow write: if false;
+      }
+
+      // ALERTS inside a farm
+      match /alerts/{alertId} {
+        allow read: if request.auth != null;
+        allow write: if false;
+      }
+
+      // LOGS inside a farm
+      match /logs/{logId} {
+        allow read: if request.auth != null;
+        allow write: if false;
       }
     }
+  }
+
+  function isAdmin() {
+    return request.auth != null &&
+           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin";
   }
 }
