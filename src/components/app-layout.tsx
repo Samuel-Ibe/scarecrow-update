@@ -29,13 +29,13 @@ import imageData from '@/lib/placeholder-images.json';
 import Notifications from './notifications';
 
 
-const navItems = [
+const viewerNavItems = [
   { href: '/dashboard', icon: LayoutGrid, label: 'Dashboard' },
   { href: '/activity', icon: LineChart, label: 'Activity' },
   { href: '/nodes', icon: Share2, label: 'Nodes' },
   { href: '/alerts', icon: ShieldAlert, label: 'Alerts' },
-  { href: '/pest-identification', icon: Bug, label: 'Pest ID', admin: false },
-  { href: '/assistant', icon: MessageSquare, label: 'Assistant', admin: false },
+  { href: '/pest-identification', icon: Bug, label: 'Pest ID' },
+  { href: '/assistant', icon: MessageSquare, label: 'Assistant' },
   { href: '/logs', icon: FileText, label: 'Logs' },
 ];
 
@@ -75,12 +75,14 @@ function AppHeader() {
 function AppSidebar({ user }: { user: AuthUser | null }) {
   const pathname = usePathname();
   const isAdmin = user?.role === 'admin';
+  const navItems = isAdmin ? adminNavItems : viewerNavItems;
+  const homeHref = isAdmin ? '/admin/users' : '/dashboard';
 
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
         <Link
-          href="/dashboard"
+          href={homeHref}
           className="flex items-center gap-2"
           aria-label="Farm Sentinel Home"
         >
@@ -162,11 +164,11 @@ function AppSidebar({ user }: { user: AuthUser | null }) {
       </SidebarHeader>
       <SidebarContent>
         <SidebarMenu>
-          {navItems.filter(item => !isAdmin || item.admin !== false).map((item) => (
+          {navItems.map((item) => (
             <SidebarMenuItem key={item.href}>
               <SidebarMenuButton
                 asChild
-                isActive={pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))}
+                isActive={pathname.startsWith(item.href)}
                 tooltip={{
                   children: item.label,
                   side: 'right',
@@ -180,29 +182,6 @@ function AppSidebar({ user }: { user: AuthUser | null }) {
               </SidebarMenuButton>
             </SidebarMenuItem>
           ))}
-          {isAdmin && (
-            <>
-              <SidebarSeparator className="my-2" />
-              {adminNavItems.map((item) => (
-                 <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton
-                    asChild
-                    isActive={pathname.startsWith(item.href)}
-                    tooltip={{
-                      children: item.label,
-                      side: 'right',
-                      align: 'center',
-                    }}
-                  >
-                    <Link href={item.href}>
-                      <item.icon />
-                      <span>{item.label}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </>
-          )}
         </SidebarMenu>
       </SidebarContent>
       <SidebarFooter>
@@ -259,6 +238,9 @@ function AppSidebar({ user }: { user: AuthUser | null }) {
 
 function BottomNavBar() {
   const pathname = usePathname();
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
+  const navItems = isAdmin ? adminNavItems : viewerNavItems;
   
   const allNavItems = [...navItems, settingsItem];
 
@@ -301,10 +283,18 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       router.replace('/');
     }
 
-    // If a non-admin tries to access an admin page, redirect them.
-    if (user && user.role !== 'admin' && isAdminPage) {
-      router.replace('/dashboard');
+    if (user) {
+        // If a non-admin tries to access an admin page, redirect them.
+        if (user.role !== 'admin' && isAdminPage) {
+            router.replace('/dashboard');
+        }
+        
+        // If an admin is on the main dashboard, redirect them to the user admin page.
+        if (user.role === 'admin' && pathname === '/dashboard') {
+            router.replace('/admin/users');
+        }
     }
+
 
   }, [user, loading, isPublicPage, isAdminPage, router, pathname]);
 

@@ -15,61 +15,18 @@ import BirdDetectionFrequencyChart from "@/components/activity/bird-detection-fr
 import NodeActivationChart from "@/components/activity/node-activation-chart";
 import DeterrentResponseChart from "@/components/activity/deterrent-response-chart";
 import FalseAlertRateChart from "@/components/activity/false-alert-rate-chart";
+import { useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
 
 export default function DashboardPage() {
   const { user } = useAuth();
-  const isAdmin = user?.role === 'admin';
-  
-  if (isAdmin) {
+  const router = useRouter();
+
+  if (user?.role === 'admin') {
+    // Admins should be redirected, but this is a fallback.
     return (
-       <div className="flex flex-col gap-8">
-        <PageHeader
-          title="Admin Dashboard"
-          description="A complete overview of system performance and health."
-        />
-
-        <Suspense fallback={<Skeleton className="h-24 w-full bg-black/20" />}>
-          <HealthCards />
-        </Suspense>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <Card>
-            <CardHeader>
-              <CardTitle>Bird Detection Frequency</CardTitle>
-              <CardDescription>Detections per hour over the last 24 hours.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <BirdDetectionFrequencyChart />
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Node Activation Count</CardTitle>
-              <CardDescription>Activations per node in the last 24 hours.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <NodeActivationChart />
-            </CardContent>
-          </Card>
-           <Card>
-            <CardHeader>
-                <CardTitle>Deterrent Response Effectiveness</CardTitle>
-                <CardDescription>How different deterrents affect bird presence.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <DeterrentResponseChart />
-            </CardContent>
-          </Card>
-           <Card>
-            <CardHeader>
-                <CardTitle>False Alert Rate Trend</CardTitle>
-                <CardDescription>Percentage of false alerts over the last week.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <FalseAlertRateChart />
-            </CardContent>
-          </Card>
-        </div>
+       <div className="flex min-h-screen w-full items-center justify-center bg-background">
+        <Loader2 className="h-10 w-10 animate-spin text-primary" />
       </div>
     )
   }
