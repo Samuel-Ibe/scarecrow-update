@@ -32,6 +32,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
         if (firebaseUser) {
+            // If the user object is already set (e.g., from signup), don't overwrite it
+            // unless it's a different user. This helps prevent race conditions.
+            if (user && user.uid === firebaseUser.uid) {
+                setLoading(false);
+                return;
+            }
+
             // In a real app, you'd fetch the full user profile from a database here.
             // For this mock, we'll assign a role based on the email.
             const isAdmin = firebaseUser.email === 'admin@sentinel.com';
@@ -56,7 +63,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [user]);
 
   const login = async (email: string, password: string): Promise<void> => {
     await signInWithEmailAndPassword(auth, email, password);
@@ -64,11 +71,28 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const signup = async (name: string, email: string, password: string): Promise<void> => {
+    setLoading(true);
     const userCredential = await createUserWithEmailAndPassword(auth, email, password);
     if (userCredential.user) {
       await updateProfile(userCredential.user, { displayName: name });
-      // This will trigger onAuthStateChanged to log the user in with mock data.
+      
+      // Immediately create and set the user object to prevent race conditions
+      const newUser: User = {
+        uid: userCredential.user.uid,
+        name: name,
+        email: email,
+        role: 'viewer', // Default role for new signups
+        phone: '', // Default empty phone
+        farmInfo: { // Default farm info
+            name: `${name}'s Farm`,
+            size: '0 Hectares',
+            latitude: '0',
+            longitude: '0'
+        }
+      };
+      setUser(newUser);
     }
+     setLoading(false);
   };
 
   const updateUser = async (data: Partial<User>) => {
