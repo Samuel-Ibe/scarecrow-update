@@ -1,5 +1,5 @@
-rules_version = '2';
 
+rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
@@ -7,11 +7,11 @@ service cloud.firestore {
     // USERS
     // -----------------------
     match /users/{userId} {
-      // Admins can read/write all users
-      allow read, write: if isAdmin();
+      // Admins can read/write all users if they have the custom claim
+      allow read, write: if request.auth != null && request.auth.token.role == 'admin';
 
-      // User can read/update/delete their own document
-      allow read, update, delete: if request.auth != null && request.auth.uid == userId;
+      // A user can read/update their own document
+      allow read, update: if request.auth != null && request.auth.uid == userId;
 
       // Any authenticated user can create their doc at signup
       allow create: if request.auth != null;
@@ -24,34 +24,14 @@ service cloud.firestore {
       allow read: if request.auth != null;
 
       // Only admins can create/update/delete farms
-      allow create, update, delete: if isAdmin();
+      allow create, update, delete: if request.auth != null && request.auth.token.role == 'admin';
 
-      // NODES inside a farm
-      match /nodes/{nodeId} {
+      // Sub-collections are readable by any authenticated user for now
+      // but writes are disabled from the client.
+      match /{allPaths=**} {
         allow read: if request.auth != null;
-        // Node writes are handled by backend functions, not client
-        allow write: if false; 
-      }
-
-      // ALERTS inside a farm
-      match /alerts/{alertId} {
-        allow read: if request.auth != null;
-         // Alert writes are handled by backend functions, not client
-        allow write: if false;
-      }
-
-      // LOGS inside a farm
-      match /logs/{logId} {
-        allow read: if request.auth != null;
-         // Log writes are handled by backend functions, not client
         allow write: if false;
       }
     }
-  }
-
-  function isAdmin() {
-    // Check for a custom claim on the auth token.
-    // This is more secure and efficient than reading a document.
-    return request.auth != null && request.auth.token.role == 'admin';
   }
 }

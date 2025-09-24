@@ -75,7 +75,7 @@ export default function UsersTable() {
       toast({
         variant: "destructive",
         title: "Error fetching users",
-        description: "Could not load user data from the database.",
+        description: "Could not load user data. This is likely a permissions issue. Ensure the admin user has the correct role.",
       });
       setLoading(false);
     });
@@ -141,7 +141,7 @@ export default function UsersTable() {
       case 'farmer':
         return <Badge variant="secondary">Farmer</Badge>;
       default:
-        return <Badge>Unknown</Badge>
+        return <Badge>Unknown</Badge>;
     }
   }
 
