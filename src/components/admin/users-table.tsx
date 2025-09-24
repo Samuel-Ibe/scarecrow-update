@@ -49,7 +49,7 @@ import { Skeleton } from '../ui/skeleton';
 const UserSchema = z.object({
   name: z.string().min(1, { message: "Name is required." }),
   email: z.string().email({ message: "Invalid email address." }),
-  role: z.enum(['admin', 'viewer'], { required_error: "Role is required." }),
+  role: z.enum(['admin', 'farmer'], { required_error: "Role is required." }),
 });
 
 export default function UsersTable() {
@@ -116,12 +116,12 @@ export default function UsersTable() {
   
   const handleAddClick = () => {
     setEditingUser(null);
-    form.reset({ name: '', email: '', role: 'viewer' });
+    form.reset({ name: '', email: '', role: 'farmer' });
     setIsFormOpen(true);
   };
 
   const handleEditFarmClick = (user: User) => {
-    if (user.role === 'viewer') {
+    if (user.role === 'farmer') {
       router.push(`/admin/users/${user.uid}/edit`);
     }
   };
@@ -134,12 +134,12 @@ export default function UsersTable() {
   };
 
 
-  const getRoleBadge = (role: 'admin' | 'viewer' | undefined) => {
+  const getRoleBadge = (role: 'admin' | 'farmer') => {
     switch (role) {
       case 'admin':
         return <Badge variant="destructive">Admin</Badge>;
-      case 'viewer':
-        return <Badge variant="secondary">Viewer</Badge>;
+      case 'farmer':
+        return <Badge variant="secondary">Farmer</Badge>;
       default:
         return <Badge>Unknown</Badge>
     }
@@ -202,7 +202,7 @@ export default function UsersTable() {
                                         <SelectTrigger><SelectValue placeholder="Select a role" /></SelectTrigger>
                                     </FormControl>
                                     <SelectContent>
-                                        <SelectItem value="viewer">Viewer</SelectItem>
+                                        <SelectItem value="farmer">Farmer</SelectItem>
                                         <SelectItem value="admin">Admin</SelectItem>
                                     </SelectContent>
                                 </Select>
@@ -268,7 +268,7 @@ export default function UsersTable() {
                                 <Pencil className="mr-2 h-4 w-4"/>
                                 Edit Personal Details
                            </DropdownMenuItem>
-                           {user.role === 'viewer' && (
+                           {user.role === 'farmer' && (
                             <DropdownMenuItem onClick={() => handleEditFarmClick(user)}>
                                 <Tractor className="mr-2 h-4 w-4"/>
                                 Edit Farm Details

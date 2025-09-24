@@ -16,6 +16,7 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase'; // make sure you export `auth` and `db` from firebase.ts
+import type { User as UserData } from '@/lib/types';
 
 // -------------------
 // Types
@@ -25,15 +26,6 @@ interface FarmInfo {
   size: string;
   latitude: string;
   longitude: string;
-}
-
-interface UserData {
-  uid: string;
-  email: string | null;
-  name?: string;
-  phone?: string;
-  role?: string;
-  farmInfo?: FarmInfo;
 }
 
 interface AuthContextType {
@@ -106,7 +98,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       name,
       phone: '',
       role: 'farmer',
-      farmInfo: { name: '', size: '', latitude: '', longitude: '' },
+      farmInfo: { name: 'My Farm', size: '100 Hectares', latitude: '40.7128', longitude: '-74.0060' },
     };
     await setDoc(userRef, newUser);
     setUser(newUser);

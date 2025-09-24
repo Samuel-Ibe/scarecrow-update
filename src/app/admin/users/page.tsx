@@ -1,3 +1,4 @@
+'use client';
 
 import { PageHeader } from "@/components/page-header";
 import UsersTable from "@/components/admin/users-table";
@@ -11,6 +12,7 @@ export default function AdminUsersPage() {
         title="User Management"
         description="View, edit, and manage all users in the system."
       />
+
       <Suspense fallback={<Skeleton className="h-96 w-full" />}>
         <UsersTable />
       </Suspense>

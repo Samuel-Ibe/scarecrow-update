@@ -3,7 +3,7 @@ export type User = {
   uid: string;
   name: string | null;
   email: string | null;
-  role?: 'admin' | 'viewer';
+  role: 'admin' | 'farmer';
   phone?: string;
   farmInfo?: {
     name: string;
