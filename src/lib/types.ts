@@ -20,7 +20,7 @@ export type Node = {
     y: number;
   };
   status: 'active' | 'inactive';
-  lastPing: string;
+  lastPing: string; // Will map from lastActivity
   battery: number;
   health: 'ok' | 'warning' | 'error';
 };

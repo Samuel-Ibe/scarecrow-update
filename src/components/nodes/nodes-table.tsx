@@ -1,14 +1,15 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { collection, onSnapshot, query } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { mockNodes } from "@/lib/mock-data";
 import type { Node } from '@/lib/types';
 import { formatDistanceToNow } from 'date-fns';
-import { Wifi, Volume2, Trash2, Power, Battery, Thermometer, MapPin } from "lucide-react";
+import { Wifi, Volume2, Trash2, Power, Battery, Thermometer, MapPin, Loader2 } from "lucide-react";
 import { Badge } from '@/components/ui/badge';
 import {
   AlertDialog,
@@ -33,29 +34,55 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/context/auth-context';
 import { cn } from '@/lib/utils';
+import { Skeleton } from '../ui/skeleton';
 
 export default function NodesTable() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
   const { toast } = useToast();
-  // Since we have only one node, we manage it directly.
-  const [node, setNode] = useState<Node | null>(mockNodes[0] || null);
+  const [nodes, setNodes] = useState<Node[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [nodeToRemove, setNodeToRemove] = useState<Node | null>(null);
 
+  useEffect(() => {
+    // In a real multi-farm app, 'farm-sentinel-prototype' would be dynamic.
+    const farmId = 'farm-sentinel-prototype'; 
+    const q = query(collection(db, `farms/${farmId}/nodes`));
+
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const nodesData: Node[] = [];
+      querySnapshot.forEach((doc) => {
+        const data = doc.data();
+        nodesData.push({ 
+          id: doc.id,
+          // Map Firestore fields to the Node type
+          lastPing: data.lastActivity?.toDate()?.toISOString() || new Date().toISOString(),
+          ...data
+        } as Node);
+      });
+      setNodes(nodesData);
+      setLoading(false);
+    }, (error) => {
+      console.error("Error fetching nodes: ", error);
+      toast({ variant: 'destructive', title: "Error fetching nodes", description: "Could not load node data."});
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [toast]);
+  
   const handlePing = (nodeId: string) => {
     toast({
       title: `Pinging ${nodeId}...`,
       description: "Sending a status request to the node.",
     });
     // In a real app, you would call a function to communicate with the node.
-    // Here, we'll just simulate a response.
     setTimeout(() => {
       toast({
         title: "Ping Successful!",
         description: `${nodeId} is active and responsive.`,
       });
-      if (node) {
-        setNode({ ...node, status: 'active', lastPing: new Date().toISOString() });
-      }
+      setNodes(nodes.map(n => n.id === nodeId ? { ...n, status: 'active', lastPing: new Date().toISOString() } : n));
     }, 2000);
   };
   
@@ -67,8 +94,9 @@ export default function NodesTable() {
   };
 
   const handleRemoveNode = (nodeId: string) => {
-    // In a real app, this would be a permanent deletion from the database.
-    setNode(null);
+    // In a real app, this would delete from the database.
+    setNodes(nodes.filter(n => n.id !== nodeId));
+    setNodeToRemove(null);
     toast({ title: "Node Removed", description: `Node ${nodeId} has been removed.`, variant: 'destructive' });
   };
   
@@ -81,7 +109,7 @@ export default function NodesTable() {
       case 'error':
         return <Badge variant="destructive" className="capitalize">Error</Badge>;
       default:
-        return <Badge variant="secondary" className="capitalize">{health}</Badge>;
+        return <Badge variant="secondary" className="capitalize">{health || 'Unknown'}</Badge>;
     }
   };
 
@@ -97,113 +125,119 @@ export default function NodesTable() {
     }
   };
 
-  if (!node) {
+  if (loading) {
+    return <Skeleton className="h-64" />;
+  }
+  
+  if (nodes.length === 0) {
     return (
       <Card className="flex items-center justify-center h-48">
-          <p className="text-muted-foreground">No node has been configured for this farm.</p>
+          <p className="text-muted-foreground">No nodes have been configured for this farm.</p>
       </Card>
     )
   }
 
   return (
     <div className="flex flex-col gap-8">
-      <Card>
-        <CardHeader className="flex flex-row items-start justify-between">
-          <div>
-            <CardTitle className="text-2xl">Node <span className="font-mono">{node.id}</span></CardTitle>
-            <CardDescription>
-                Live status and details for your prototype node.
-            </CardDescription>
-          </div>
-          {isAdmin && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline">
-                  Actions
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuLabel>Node Actions</DropdownMenuLabel>
-                <DropdownMenuItem onClick={() => handlePing(node.id)}>
-                  <Wifi className="mr-2" />
-                  Ping Node
-                </DropdownMenuItem>
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger disabled={node.status === 'inactive'}>
-                    <Volume2 className="mr-2" />
-                    Intervene
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent>
-                    <DropdownMenuItem onClick={() => handleActivateSpeaker(node.id)}>
-                      Activate Speaker
-                    </DropdownMenuItem>
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  className="text-destructive focus:bg-destructive/90 focus:text-destructive-foreground"
-                  onClick={() => handleRemoveNode(node.id)}
-                >
-                  <Trash2 className="mr-2" />
-                  Remove Node
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-        </CardHeader>
-        <CardContent>
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-             <div className="flex items-center gap-4 rounded-lg bg-muted/50 p-4">
-                <Power className="h-8 w-8 text-muted-foreground" />
-                <div>
-                    <p className="text-sm text-muted-foreground">Status</p>
-                    {getStatusBadge(node.status)}
-                </div>
-             </div>
-             <div className="flex items-center gap-4 rounded-lg bg-muted/50 p-4">
-                <Battery className="h-8 w-8 text-muted-foreground" />
-                <div>
-                    <p className="text-sm text-muted-foreground">Battery</p>
-                    <p className="font-semibold">{node.battery}%</p>
-                </div>
-             </div>
-             <div className="flex items-center gap-4 rounded-lg bg-muted/50 p-4">
-                <Thermometer className="h-8 w-8 text-muted-foreground" />
-                <div>
-                    <p className="text-sm text-muted-foreground">Health</p>
-                    {node.status === 'inactive' ? <Badge variant="secondary">N/A</Badge> : getHealthBadge(node.health)}
-                </div>
-             </div>
-             <div className="flex items-center gap-4 rounded-lg bg-muted/50 p-4">
-                <MapPin className="h-8 w-8 text-muted-foreground" />
-                <div>
-                    <p className="text-sm text-muted-foreground">Location (X, Y)</p>
-                    <p className="font-semibold">{node.location.x}, {node.location.y}</p>
-                </div>
-             </div>
-             <div className="col-span-1 md:col-span-2 flex items-center gap-4 rounded-lg bg-muted/50 p-4">
-                <Wifi className="h-8 w-8 text-muted-foreground" />
-                <div>
-                    <p className="text-sm text-muted-foreground">Last Activity</p>
-                    <p className="font-semibold">{formatDistanceToNow(new Date(node.lastPing), { addSuffix: true })}</p>
-                </div>
-             </div>
-          </div>
-        </CardContent>
-      </Card>
+      {nodes.map(node => (
+        <Card key={node.id}>
+          <CardHeader className="flex flex-row items-start justify-between">
+            <div>
+              <CardTitle className="text-2xl">Node <span className="font-mono">{node.id}</span></CardTitle>
+              <CardDescription>
+                  Live status and details for this node.
+              </CardDescription>
+            </div>
+            {isAdmin && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline">
+                    Actions
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuLabel>Node Actions</DropdownMenuLabel>
+                  <DropdownMenuItem onClick={() => handlePing(node.id)}>
+                    <Wifi className="mr-2" />
+                    Ping Node
+                  </DropdownMenuItem>
+                  <DropdownMenuSub>
+                    <DropdownMenuSubTrigger disabled={node.status === 'inactive'}>
+                      <Volume2 className="mr-2" />
+                      Intervene
+                    </DropdownMenuSubTrigger>
+                    <DropdownMenuSubContent>
+                      <DropdownMenuItem onClick={() => handleActivateSpeaker(node.id)}>
+                        Activate Speaker
+                      </DropdownMenuItem>
+                    </DropdownMenuSubContent>
+                  </DropdownMenuSub>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    className="text-destructive focus:bg-destructive/90 focus:text-destructive-foreground"
+                    onClick={() => setNodeToRemove(node)}
+                  >
+                    <Trash2 className="mr-2" />
+                    Remove Node
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </CardHeader>
+          <CardContent>
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="flex items-center gap-4 rounded-lg bg-muted/50 p-4">
+                  <Power className="h-8 w-8 text-muted-foreground" />
+                  <div>
+                      <p className="text-sm text-muted-foreground">Status</p>
+                      {getStatusBadge(node.status)}
+                  </div>
+              </div>
+              <div className="flex items-center gap-4 rounded-lg bg-muted/50 p-4">
+                  <Battery className="h-8 w-8 text-muted-foreground" />
+                  <div>
+                      <p className="text-sm text-muted-foreground">Battery</p>
+                      <p className="font-semibold">{node.battery}%</p>
+                  </div>
+              </div>
+              <div className="flex items-center gap-4 rounded-lg bg-muted/50 p-4">
+                  <Thermometer className="h-8 w-8 text-muted-foreground" />
+                  <div>
+                      <p className="text-sm text-muted-foreground">Health</p>
+                      {node.status === 'inactive' ? <Badge variant="secondary">N/A</Badge> : getHealthBadge(node.health)}
+                  </div>
+              </div>
+              <div className="flex items-center gap-4 rounded-lg bg-muted/50 p-4">
+                  <MapPin className="h-8 w-8 text-muted-foreground" />
+                  <div>
+                      <p className="text-sm text-muted-foreground">Location (X, Y)</p>
+                      <p className="font-semibold">{node.location?.x || 'N/A'}, {node.location?.y || 'N/A'}</p>
+                  </div>
+              </div>
+              <div className="col-span-1 md:col-span-2 flex items-center gap-4 rounded-lg bg-muted/50 p-4">
+                  <Wifi className="h-8 w-8 text-muted-foreground" />
+                  <div>
+                      <p className="text-sm text-muted-foreground">Last Activity</p>
+                      <p className="font-semibold">{formatDistanceToNow(new Date(node.lastPing), { addSuffix: true })}</p>
+                  </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      ))}
 
-      <AlertDialog open={!node} onOpenChange={() => {}}>
+      <AlertDialog open={!!nodeToRemove} onOpenChange={() => setNodeToRemove(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
             <AlertDialogDescription>
               This action cannot be undone. This will permanently remove node{' '}
-              <span className="font-bold">{node?.id}</span> and all its data.
+              <span className="font-bold">{nodeToRemove?.id}</span> and all its data.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => handleRemoveNode(node!.id)}>
+            <AlertDialogAction onClick={() => handleRemoveNode(nodeToRemove!.id)}>
               Remove
             </AlertDialogAction>
           </AlertDialogFooter>
