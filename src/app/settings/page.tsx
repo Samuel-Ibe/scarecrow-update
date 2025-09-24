@@ -54,12 +54,9 @@ export default function SettingsPage() {
         name: user.name || '',
         phone: user.phone || '',
       });
-      setFarmInfo(user.farmInfo || {
-        name: 'Green Valley Farms',
-        size: '120 Hectares',
-        latitude: '36.7783',
-        longitude: '-119.4179',
-      });
+      if (user.farmInfo) {
+        setFarmInfo(user.farmInfo);
+      }
     }
   }, [user]);
 

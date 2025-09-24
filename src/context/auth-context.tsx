@@ -58,14 +58,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (snap.exists()) {
           setUser({ uid: firebaseUser.uid, ...snap.data() } as UserData);
         } else {
-          // create default user doc
+          // This case should ideally not be hit if signup is working correctly
           const newUser: UserData = {
             uid: firebaseUser.uid,
             email: firebaseUser.email,
             name: firebaseUser.displayName || '',
-            phone: '',
-            role: 'farmer',
-            farmInfo: { name: '', size: '', latitude: '', longitude: '' },
+            role: 'farmer', // Default role
           };
           await setDoc(userRef, newUser);
           setUser(newUser);
@@ -96,7 +94,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       uid: cred.user.uid,
       email,
       name,
-      phone: '',
       role: 'farmer',
       farmInfo: { name: 'My Farm', size: '100 Hectares', latitude: '40.7128', longitude: '-74.0060' },
     };
@@ -118,7 +115,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!user) return;
     const userRef = doc(db, 'users', user.uid);
     await updateDoc(userRef, data);
-    setUser((prev) => (prev ? { ...prev, ...data } : prev));
+    setUser((prev) => (prev ? { ...prev, ...data } : null));
   };
 
   return (

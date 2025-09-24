@@ -7,17 +7,18 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { getFirestore, doc, getDoc, updateDoc } from "firebase/firestore";
+import { doc, getDoc, updateDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 import { useToast } from "@/hooks/use-toast";
-
-const db = getFirestore();
+import type { User } from "@/lib/types";
 
 export default function EditUserFarmPage() {
   const params = useParams();
+  const userId = params.userId as string;
   const router = useRouter();
   const { toast } = useToast();
 
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [farmInfo, setFarmInfo] = useState({
     name: '',
     size: '',
@@ -28,15 +29,18 @@ export default function EditUserFarmPage() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    if (!userId) return;
     const fetchUser = async () => {
       setLoading(true);
       try {
-        const docRef = doc(db, "users", params.userId);
+        const docRef = doc(db, "users", userId);
         const docSnap = await getDoc(docRef);
         if (docSnap.exists()) {
-          const data = docSnap.data();
+          const data = docSnap.data() as User;
           setUser(data);
-          setFarmInfo(data.farmInfo || { name: '', size: '', latitude: '', longitude: '' });
+          if (data.farmInfo) {
+            setFarmInfo(data.farmInfo);
+          }
         } else {
           toast({ variant: "destructive", title: "User not found" });
         }
@@ -49,7 +53,7 @@ export default function EditUserFarmPage() {
     };
 
     fetchUser();
-  }, [params.userId, toast]);
+  }, [userId, toast]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -57,11 +61,13 @@ export default function EditUserFarmPage() {
   };
 
   const handleSave = async () => {
+    if (!userId) return;
     setSaving(true);
     try {
-      const docRef = doc(db, "users", params.userId);
+      const docRef = doc(db, "users", userId);
       await updateDoc(docRef, { farmInfo });
       toast({ title: "Farm info updated", description: "Changes saved successfully." });
+      router.push('/admin/users');
     } catch (err: any) {
       console.error("Error saving farm info:", err);
       toast({ variant: "destructive", title: "Save failed", description: err.message });
@@ -101,9 +107,12 @@ export default function EditUserFarmPage() {
             <Label htmlFor="longitude">Longitude</Label>
             <Input id="longitude" name="longitude" value={farmInfo.longitude} onChange={handleChange} />
           </div>
-          <Button onClick={handleSave} disabled={saving}>
-            {saving ? "Saving..." : "Save Changes"}
-          </Button>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => router.back()}>Cancel</Button>
+            <Button onClick={handleSave} disabled={saving}>
+              {saving ? "Saving..." : "Save Changes"}
+            </Button>
+          </div>
         </CardContent>
       </Card>
     </div>
