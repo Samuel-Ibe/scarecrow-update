@@ -1,14 +1,54 @@
+
+'use client';
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { collection, onSnapshot, query } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import type { Node } from "@/lib/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { mockNodes } from "@/lib/mock-data";
-import { HardDrive, CheckCircle, XCircle, BatteryWarning } from "lucide-react";
+import { HardDrive, CheckCircle, XCircle, BatteryWarning, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Skeleton } from "../ui/skeleton";
 
 export default function HealthCards() {
-  const totalNodes = mockNodes.length;
-  const activeNodes = mockNodes.filter(n => n.status === 'active').length;
+  const [nodes, setNodes] = useState<Node[]>([]);
+  const [loading, setLoading] =useState(true);
+
+  useEffect(() => {
+    // In a real multi-farm app, 'farm-sentinel-prototype' would be dynamic based on the user.
+    const farmId = 'farm-sentinel-prototype';
+    const q = query(collection(db, `farms/${farmId}/nodes`));
+
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const nodesData: Node[] = [];
+      querySnapshot.forEach((doc) => {
+        nodesData.push({ id: doc.id, ...doc.data() } as Node);
+      });
+      setNodes(nodesData);
+      setLoading(false);
+    }, (error) => {
+      console.error("Error fetching nodes: ", error);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
+  
+  if (loading) {
+    return (
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {[...Array(4)].map((_, i) => (
+          <Skeleton key={i} className="h-24" />
+        ))}
+      </div>
+    );
+  }
+
+  const totalNodes = nodes.length;
+  const activeNodes = nodes.filter(n => n.status === 'active').length;
   const offlineNodes = totalNodes - activeNodes;
-  const lowBatteryNodes = mockNodes.filter(n => n.battery < 20).length;
+  const lowBatteryNodes = nodes.filter(n => n.battery < 20).length;
 
   const stats = [
     { title: "Total Nodes", value: totalNodes, icon: HardDrive, color: "text-primary", borderColor: "border-l-primary", href: "/nodes" },
