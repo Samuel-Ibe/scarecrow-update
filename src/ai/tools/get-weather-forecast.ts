@@ -6,7 +6,7 @@
 
 import { ai } from '@/ai/genkit';
 import { getWeeklyForecast } from '@/services/weather-service';
-import { z } from 'genkit';
+import { z } from 'zod';
 
 export const getWeatherForecastTool = ai.defineTool(
   {
