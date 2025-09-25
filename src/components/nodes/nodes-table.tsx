@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collection, onSnapshot, query } from 'firebase/firestore';
+import { collection, onSnapshot, query, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -53,11 +53,13 @@ export default function NodesTable() {
       const nodesData: Node[] = [];
       querySnapshot.forEach((doc) => {
         const data = doc.data();
+        // Firestore timestamps need to be converted to JS Dates.
+        const lastPingTimestamp = data.lastPing instanceof Timestamp ? data.lastPing.toDate().toISOString() : new Date().toISOString();
+        
         nodesData.push({ 
           id: doc.id,
-          // Map Firestore fields to the Node type
-          lastPing: data.lastActivity?.toDate()?.toISOString() || new Date().toISOString(),
-          ...data
+          ...data,
+          lastPing: lastPingTimestamp,
         } as Node);
       });
       setNodes(nodesData);
@@ -218,7 +220,7 @@ export default function NodesTable() {
                   <Wifi className="h-8 w-8 text-muted-foreground" />
                   <div>
                       <p className="text-sm text-muted-foreground">Last Activity</p>
-                      <p className="font-semibold">{formatDistanceToNow(new Date(node.lastPing), { addSuffix: true })}</p>
+                      <p className="font-semibold">{node.lastPing ? formatDistanceToNow(new Date(node.lastPing), { addSuffix: true }) : 'Never'}</p>
                   </div>
               </div>
             </div>
