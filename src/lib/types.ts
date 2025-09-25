@@ -1,3 +1,4 @@
+import type { Timestamp } from 'firebase/firestore';
 
 export type User = {
   uid: string;
@@ -5,6 +6,7 @@ export type User = {
   email: string | null;
   role: 'admin' | 'farmer';
   phone?: string;
+  farmId?: string;
   farmInfo?: {
     name: string;
     size: string;
@@ -20,7 +22,7 @@ export type Node = {
     longitude: string;
   };
   status: 'active' | 'inactive';
-  lastPing: string;
+  lastPing: Timestamp | null;
   battery: number;
   health: 'ok' | 'warning' | 'error';
 };

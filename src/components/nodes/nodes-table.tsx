@@ -57,18 +57,17 @@ export default function NodesTable() {
       const nodesData: Node[] = [];
       querySnapshot.forEach((doc) => {
         const data = doc.data();
-        const lastPingTimestamp = data.lastPing instanceof Timestamp ? data.lastPing.toDate().toISOString() : null;
         
         const locationData = {
           latitude: data.location?.latitude || '0',
-          longitude: data.location?.longitude || data.location?.longtitude || '0',
+          longitude: data.location?.longitude || '0',
         };
 
         nodesData.push({ 
           id: doc.id,
           ...data,
           location: locationData,
-          lastPing: lastPingTimestamp,
+          lastPing: data.lastPing, // Keep as Timestamp
         } as Node);
       });
       setNodes(nodesData);
@@ -93,7 +92,7 @@ export default function NodesTable() {
         title: "Ping Successful!",
         description: `${nodeId} is active and responsive.`,
       });
-      setNodes(nodes.map(n => n.id === nodeId ? { ...n, status: 'active', lastPing: new Date().toISOString() } : n));
+      setNodes(nodes.map(n => n.id === nodeId ? { ...n, status: 'active', lastPing: Timestamp.now() } : n));
     }, 2000);
   };
   
@@ -237,7 +236,7 @@ export default function NodesTable() {
                   <Wifi className="h-8 w-8 text-muted-foreground" />
                   <div>
                       <p className="text-sm text-muted-foreground">Last Activity</p>
-                      <p className="font-semibold">{node.lastPing ? formatDistanceToNow(new Date(node.lastPing), { addSuffix: true }) : 'Never'}</p>
+                      <p className="font-semibold">{node.lastPing ? formatDistanceToNow(node.lastPing.toDate(), { addSuffix: true }) : 'Never'}</p>
                   </div>
               </div>
             </div>
@@ -265,5 +264,3 @@ export default function NodesTable() {
     </div>
   );
 }
-
-    

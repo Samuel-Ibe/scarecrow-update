@@ -15,6 +15,8 @@ import {
   getDoc,
   setDoc,
   updateDoc,
+  collection,
+  addDoc,
 } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase'; // make sure you export `auth` and `db` from firebase.ts
 import type { User as UserData } from '@/lib/types';
@@ -59,7 +61,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const snap = await getDoc(userRef);
 
         if (snap.exists()) {
-          setUser({ uid: firebaseUser.uid, ...snap.data() } as UserData);
+          const userData = snap.data() as Omit<UserData, 'uid'>;
+          setUser({ uid: firebaseUser.uid, ...userData });
         } else {
           // This case should ideally not be hit if signup is working correctly
           const newUser: UserData = {
@@ -91,6 +94,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await updateProfile(auth.currentUser, { displayName: name });
     }
 
+    // create a new farm for the user
+    const farmsRef = collection(db, 'farms');
+    const farmDoc = await addDoc(farmsRef, {
+        name: `${name}'s Farm`,
+        ownerId: cred.user.uid,
+    });
+
+
     // create Firestore user doc
     const userRef = doc(db, 'users', cred.user.uid);
     const newUser: UserData = {
@@ -98,7 +109,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       email,
       name,
       role: 'farmer',
-      farmInfo: { name: 'My Farm', size: '100 Hectares', latitude: '40.7128', longitude: '-74.0060' },
+      farmId: farmDoc.id,
+      farmInfo: { name: `${name}'s Farm`, size: '100 Hectares', latitude: '40.7128', longitude: '-74.0060' },
     };
     await setDoc(userRef, newUser);
     setUser(newUser);
