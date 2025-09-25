@@ -81,9 +81,6 @@ function AppSidebar({ user }: { user: AuthUser | null }) {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
-        <SheetHeader className="p-0 sm:hidden">
-          <SheetTitle className="sr-only">Main Navigation</SheetTitle>
-        </SheetHeader>
         <Link
           href={homeHref}
           className="flex items-center gap-2"
