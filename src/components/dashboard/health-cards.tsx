@@ -7,18 +7,23 @@ import { collection, onSnapshot, query } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import type { Node } from "@/lib/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { HardDrive, CheckCircle, XCircle, BatteryWarning, Loader2 } from "lucide-react";
+import { HardDrive, CheckCircle, XCircle, BatteryWarning } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "../ui/skeleton";
+import { useAuth } from "@/context/auth-context";
 
 export default function HealthCards() {
+  const { user } = useAuth();
   const [nodes, setNodes] = useState<Node[]>([]);
   const [loading, setLoading] =useState(true);
 
   useEffect(() => {
-    // In a real multi-farm app, 'farm-sentinel-prototype' would be dynamic based on the user.
-    const farmId = 'farm-sentinel-prototype';
-    const q = query(collection(db, `farms/${farmId}/nodes`));
+    if (!user?.farmId) {
+      setLoading(false);
+      return;
+    }
+    
+    const q = query(collection(db, `farms/${user.farmId}/nodes`));
 
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
       const nodesData: Node[] = [];
@@ -33,7 +38,7 @@ export default function HealthCards() {
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [user]);
   
   if (loading) {
     return (
@@ -75,3 +80,5 @@ export default function HealthCards() {
     </div>
   );
 }
+
+    

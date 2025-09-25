@@ -46,21 +46,22 @@ export default function NodesTable() {
   const [nodeToRemove, setNodeToRemove] = useState<Node | null>(null);
 
   useEffect(() => {
-    // In a real multi-farm app, 'farm-sentinel-prototype' would be dynamic.
-    const farmId = 'farm-sentinel-prototype'; 
-    const q = query(collection(db, `farms/${farmId}/nodes`));
+    if (!user?.farmId) {
+      setLoading(false);
+      return;
+    }
+    
+    const q = query(collection(db, `farms/${user.farmId}/nodes`));
 
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
       const nodesData: Node[] = [];
       querySnapshot.forEach((doc) => {
         const data = doc.data();
-        // Firestore timestamps need to be converted to JS Dates.
-        const lastPingTimestamp = data.lastPing instanceof Timestamp ? data.lastPing.toDate().toISOString() : new Date().toISOString();
+        const lastPingTimestamp = data.lastPing instanceof Timestamp ? data.lastPing.toDate().toISOString() : null;
         
-        // Correcting the typo "longtitude" to "longitude" from the database
         const locationData = {
-          latitude: data.location.latitude,
-          longitude: data.location.longtitude || data.location.longitude,
+          latitude: data.location?.latitude || '0',
+          longitude: data.location?.longitude || data.location?.longtitude || '0',
         };
 
         nodesData.push({ 
@@ -79,7 +80,7 @@ export default function NodesTable() {
     });
 
     return () => unsubscribe();
-  }, [toast]);
+  }, [user, toast]);
   
   const handlePing = (nodeId: string) => {
     toast({
@@ -264,3 +265,5 @@ export default function NodesTable() {
     </div>
   );
 }
+
+    
