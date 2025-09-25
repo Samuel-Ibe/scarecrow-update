@@ -12,6 +12,7 @@ import { getWeatherForecastTool } from '@/ai/tools/get-weather-forecast';
 import { getSystemStatusTool } from '@/ai/tools/get-system-status';
 import { z } from 'zod';
 import { mockDetectionFrequency } from '@/lib/mock-data';
+import { googleAI } from '@genkit-ai/googleai';
 
 const GenerateDailyBriefingOutputSchema = z.object({
   weather: z.object({
@@ -32,6 +33,7 @@ export async function generateDailyBriefing(location: {latitude: number, longitu
 
 const prompt = ai.definePrompt({
   name: 'generateDailyBriefingPrompt',
+  model: googleAI('gemini-pro'),
   tools: [getWeatherForecastTool, getSystemStatusTool],
   output: { schema: GenerateDailyBriefingOutputSchema },
   prompt: `You are an agricultural assistant. Your task is to provide a daily briefing for a farmer.
@@ -66,4 +68,3 @@ const generateDailyBriefingFlow = ai.defineFlow(
     return output!;
   }
 );
-

@@ -7,6 +7,7 @@
 
 import {ai} from '@/ai/genkit';
 import { IdentifyPestInputSchema, IdentifyPestOutputSchema, type IdentifyPestInput, type IdentifyPestOutput } from '@/ai/types';
+import { googleAI } from '@genkit-ai/googleai';
 
 export async function identifyPest(input: IdentifyPestInput): Promise<IdentifyPestOutput> {
   return identifyPestFlow(input);
@@ -14,6 +15,7 @@ export async function identifyPest(input: IdentifyPestInput): Promise<IdentifyPe
 
 const prompt = ai.definePrompt({
   name: 'identifyPestPrompt',
+  model: googleAI('gemini-pro'),
   input: {schema: IdentifyPestInputSchema},
   output: {schema: IdentifyPestOutputSchema},
   prompt: `You are an expert agricultural entomologist and botanist. Your task is to identify a potential pest from an image and user-provided notes.

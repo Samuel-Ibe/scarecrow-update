@@ -13,6 +13,7 @@ import { z } from 'zod';
 import { getWeatherForecastTool } from '@/ai/tools/get-weather-forecast';
 import { getSystemStatusTool } from '@/ai/tools/get-system-status';
 import wav from 'wav';
+import { googleAI } from '@genkit-ai/googleai';
 
 const AskFarmAssistantInputSchema = z.object({
   question: z.string().describe("The user's question about the farm."),
@@ -41,6 +42,7 @@ export async function askFarmAssistant(
 
 const prompt = ai.definePrompt({
   name: 'askFarmAssistantPrompt',
+  model: googleAI('gemini-pro'),
   tools: [getWeatherForecastTool, getSystemStatusTool],
   input: { schema: AskFarmAssistantInputSchema },
   prompt: `You are a friendly and helpful farm assistant named 'Sentinel'. Your goal is to answer the user's questions about their farm based on the available data from your tools and the farm details provided.

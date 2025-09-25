@@ -11,6 +11,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
+import { googleAI } from '@genkit-ai/googleai';
 
 const DetectionFrequencyEntrySchema = z.object({
   time: z.string().describe('The time of day (HH:MM format).'),
@@ -38,6 +39,7 @@ export async function predictBirdActivity(input: PredictBirdActivityInput): Prom
 
 const prompt = ai.definePrompt({
   name: 'predictBirdActivityPrompt',
+  model: googleAI('gemini-pro'),
   input: {schema: PredictBirdActivityInputSchema},
   output: {schema: PredictBirdActivityOutputSchema},
   prompt: `You are an expert in analyzing bird activity patterns. Given the following bird detection frequency data from the last 24 hours, predict the likely future bird activity level (low, medium, or high) for the next few hours and explain your reasoning. Look for trends, patterns, and peak activity times.

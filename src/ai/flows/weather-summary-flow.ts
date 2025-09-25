@@ -12,6 +12,7 @@ import { ai } from '@/ai/genkit';
 import { getWeatherForecastTool } from '@/ai/tools/get-weather-forecast';
 import { WeatherSummaryInputSchema, WeatherSummaryOutputSchema } from '@/ai/types';
 import type { WeatherSummaryInput, WeatherSummaryOutput } from '@/ai/types';
+import { googleAI } from '@genkit-ai/googleai';
 
 export async function getWeatherSummary(input: WeatherSummaryInput): Promise<WeatherSummaryOutput> {
   return weatherSummaryFlow(input);
@@ -19,6 +20,7 @@ export async function getWeatherSummary(input: WeatherSummaryInput): Promise<Wea
 
 const prompt = ai.definePrompt({
   name: 'weatherSummaryPrompt',
+  model: googleAI('gemini-pro'),
   tools: [getWeatherForecastTool],
   input: { schema: WeatherSummaryInputSchema },
   output: { schema: WeatherSummaryOutputSchema },
