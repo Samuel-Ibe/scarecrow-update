@@ -1,37 +1,87 @@
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
-  
-    // Users can read their own user document
-    match /users/{userId} {
-      allow read, write: if request.auth.uid == userId;
+
+    // ---------------------------------
+    // Helper Functions
+    // ---------------------------------
+    function isOwner(farmId) {
+      return request.auth != null && request.auth.uid == get(/databases/$(database)/documents/farms/$(farmId)).data.ownerUid;
     }
 
-    // Admins can read all user documents
-    match /users/{userId} {
-      allow read: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    function isDevice(farmId) {
+      // A device can write if it's authenticated and has the 'device' role claim.
+      // For added security, you could also check if the device is registered to the specific farm.
+      return request.auth != null && request.auth.token.role == 'device';
     }
 
-    // Farm data can be read by the owner or an admin
+    function isAdmin() {
+      return request.auth != null && request.auth.token.role == 'admin';
+    }
+
+    // ---------------------------------
+    // USERS Collection
+    // ---------------------------------
+    match /users/{userId} {
+      // An admin can manage any user document.
+      allow read, write: if isAdmin();
+      
+      // A user can read or update their own document.
+      allow read, update: if request.auth != null && request.auth.uid == userId;
+
+      // Any authenticated user can create their own user document upon signup.
+      allow create: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // ---------------------------------
+    // FARMS Collection
+    // ---------------------------------
     match /farms/{farmId} {
-      allow read: if resource.data.ownerUid == request.auth.uid || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
-    }
+      // Admins and farm owners can read and update farm details.
+      allow read, update: if isAdmin() || isOwner(farmId);
+      
+      // Only authenticated users can create a farm, and they must be the owner.
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.ownerUid;
 
-    // Nodes can be read by the farm owner or an admin
-    match /farms/{farmId}/nodes/{nodeId} {
-       allow read, write: if get(/databases/$(database)/documents/farms/$(farmId)).data.ownerUid == request.auth.uid || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
-    }
+      // ---------------------------------
+      // NODES Subcollection
+      // ---------------------------------
+      match /nodes/{nodeId} {
+        // Farm owners and admins can read all node data.
+        allow read: if isOwner(farmId) || isAdmin();
+        
+        // Only a trusted device can update its own status (ping).
+        // Owners and admins can also manage nodes.
+        allow write: if isDevice(farmId) || isOwner(farmId) || isAdmin();
+      }
 
-    // Alerts can be created by anyone authenticated (for devices) and read by farm owner/admin
-    match /farms/{farmId}/alerts/{alertId} {
-      allow create: if request.auth != null;
-      allow read: if get(/databases/$(database)/documents/farms/$(farmId)).data.ownerUid == request.auth.uid || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
-    }
+      // ---------------------------------
+      // ALERTS Subcollection
+      // ---------------------------------
+      match /alerts/{alertId} {
+        // Farm owners and admins can read alerts.
+        allow read: if isOwner(farmId) || isAdmin();
+        
+        // Only a trusted device can create a new alert.
+        allow create: if isDevice(farmId);
 
-    // Logs can be read by farm owner/admin
-     match /farms/{farmId}/logs/{logId} {
-      allow read: if get(/databases/$(database)/documents/farms/$(farmId)).data.ownerUid == request.auth.uid || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+        // Disallow updates and deletes by default for immutability.
+        allow update, delete: if false;
+      }
+
+      // ---------------------------------
+      // LOGS Subcollection
+      // ---------------------------------
+      match /logs/{logId} {
+        // Farm owners and admins can read logs.
+        allow read: if isOwner(farmId) || isAdmin();
+
+        // Only a trusted device can create a new log entry.
+        allow create: if isDevice(farmId);
+
+        // Disallow updates and deletes by default for immutability.
+        allow update, delete: if false;
+      }
     }
   }
 }

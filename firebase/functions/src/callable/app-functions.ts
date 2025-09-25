@@ -7,31 +7,32 @@ const db = getFirestore();
 const auth = getAuth();
 
 /**
- * TEMPORARY: Callable function to set the 'admin' custom claim on a user.
- * Call this once for your admin user, then consider removing it for security.
+ * TEMPORARY: Callable function to set a custom 'role' claim on a user.
+ * Call this once for your admin user and once for your device user.
  */
-export const setAdminRole = onCall(async (request) => {
-    // This function should only be called by an already authenticated user.
-    // For setup, you can call it as any logged-in user.
+export const setCustomRole = onCall(async (request) => {
     if (!request.auth) {
         throw new HttpsError("unauthenticated", "You must be logged in to call this function.");
     }
 
-    // IMPORTANT: Replace this with the UID of the user you want to make an admin.
-    const adminUid = "G3MZIL5zStW0ZnzYljBczrEHH352"; 
+    const { uid, role } = request.data;
+    if (!uid || !role) {
+        throw new HttpsError("invalid-argument", "UID and role must be provided.");
+    }
 
+    // Ensure only admins can set roles
+    if (request.auth.token.role !== 'admin') {
+        throw new HttpsError("permission-denied", "Only admins can set user roles.");
+    }
+    
     try {
-        // Set the custom claim
-        await auth.setCustomUserClaims(adminUid, { role: 'admin' });
+        await auth.setCustomUserClaims(uid, { role: role });
+        await db.collection('users').doc(uid).update({ role: role });
 
-        // Optional: Update the user's document in Firestore as well for client-side checks
-        await db.collection('users').doc(adminUid).update({ role: 'admin' });
-
-        return { success: true, message: `Admin role set for user ${adminUid}. Please log out and log back in for changes to take effect.` };
-
+        return { success: true, message: `Role '${role}' set for user ${uid}.` };
     } catch (error) {
         console.error("Error setting custom claim:", error);
-        throw new HttpsError("internal", "An error occurred while setting the admin role.");
+        throw new HttpsError("internal", "An error occurred while setting the role.");
     }
 });
 

@@ -12,6 +12,4 @@ import { initializeApp } from "firebase-admin/app";
 initializeApp();
 
 // Export all functions from their respective files
-export * from "./api/node-comms";
 export * from "./callable/app-functions";
-export * from "./triggers/firestore-triggers";
