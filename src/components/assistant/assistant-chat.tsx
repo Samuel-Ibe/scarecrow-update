@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useActionState, useEffect, useRef } from 'react';
@@ -55,7 +54,7 @@ export default function AssistantChat() {
   }, [state.history]);
 
   return (
-    <Card className="flex flex-col h-full max-h-[70vh]">
+    <Card className="flex flex-col h-full">
       <CardContent className="flex-grow p-4">
         <ScrollArea className="h-full pr-4" ref={scrollAreaRef}>
           <div className="space-y-6">
