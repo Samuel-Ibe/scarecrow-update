@@ -3,7 +3,6 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { mockNodes } from '@/lib/mock-data';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -35,6 +34,8 @@ import {
 import { useAuth } from '@/context/auth-context';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '../ui/skeleton';
+import { collection, onSnapshot, query, Timestamp } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 
 export default function NodesTable() {
   const { user } = useAuth();
@@ -45,11 +46,31 @@ export default function NodesTable() {
   const [nodeToRemove, setNodeToRemove] = useState<Node | null>(null);
 
   useEffect(() => {
-    // This now uses mock data as per the project's original data flow.
-    // The next step would be to connect this to a backend service/function.
-    setNodes(mockNodes);
-    setLoading(false);
-  }, []);
+    if (!user || !user.farmId) {
+      setLoading(false);
+      return;
+    };
+    
+    const q = query(collection(db, `farms/${user.farmId}/nodes`));
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const nodesData: Node[] = [];
+      querySnapshot.forEach((doc) => {
+        nodesData.push({ ...doc.data(), id: doc.id } as Node);
+      });
+      setNodes(nodesData);
+      setLoading(false);
+    }, (error) => {
+        console.error("Error fetching nodes: ", error);
+        toast({
+            variant: "destructive",
+            title: "Error fetching nodes",
+            description: "Could not load node data from the database.",
+        });
+        setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [user, toast]);
   
   const handlePing = (nodeId: string) => {
     toast({
@@ -63,7 +84,7 @@ export default function NodesTable() {
         description: `${nodeId} is active and responsive.`,
       });
       // Simulate update locally
-      setNodes(nodes.map(n => n.id === nodeId ? { ...n, status: 'active', lastPing: new Date().toISOString() } : n));
+      setNodes(nodes.map(n => n.id === nodeId ? { ...n, status: 'active', lastPing: Timestamp.now() } : n));
     }, 2000);
   };
   
@@ -208,8 +229,8 @@ export default function NodesTable() {
                   <div>
                       <p className="text-sm text-muted-foreground">Last Activity</p>
                       <p className="font-semibold">
-                        {node.lastPing
-                          ? formatDistanceToNow(new Date(node.lastPing), { addSuffix: true }) 
+                        {node.lastPing instanceof Timestamp
+                          ? formatDistanceToNow(node.lastPing.toDate(), { addSuffix: true }) 
                           : 'Never'}
                       </p>
                   </div>

@@ -3,22 +3,38 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { mockNodes } from "@/lib/mock-data";
 import type { Node } from "@/lib/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { HardDrive, CheckCircle, XCircle, BatteryWarning } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "../ui/skeleton";
+import { useAuth } from "@/context/auth-context";
+import { collection, onSnapshot, query } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 export default function HealthCards() {
+  const { user } = useAuth();
   const [nodes, setNodes] = useState<Node[]>([]);
   const [loading, setLoading] =useState(true);
 
   useEffect(() => {
-    // Simulate fetching data
-    setNodes(mockNodes);
-    setLoading(false);
-  }, []);
+    if (!user || !user.farmId) {
+        setLoading(false);
+        return;
+    };
+
+    const q = query(collection(db, `farms/${user.farmId}/nodes`));
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+        const nodesData: Node[] = [];
+        querySnapshot.forEach((doc) => {
+            nodesData.push({ ...doc.data(), id: doc.id } as Node);
+        });
+        setNodes(nodesData);
+        setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [user]);
   
   if (loading) {
     return (
@@ -60,5 +76,3 @@ export default function HealthCards() {
     </div>
   );
 }
-
-    
