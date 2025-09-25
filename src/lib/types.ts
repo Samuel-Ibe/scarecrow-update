@@ -18,8 +18,8 @@ export type User = {
 export type Node = {
   id: string;
   location: {
-    x: string;
-    y: string;
+    x: number;
+    y: number;
   };
   status: 'active' | 'inactive';
   lastPing: string | null;

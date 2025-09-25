@@ -1,11 +1,12 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import { mockNodes } from '@/lib/mock-data';
 import type { Node } from '@/lib/types';
 import { formatDistanceToNow } from 'date-fns';
 import { Wifi, Volume2, Trash2, Power, Battery, Thermometer, MapPin } from "lucide-react";
@@ -34,44 +35,14 @@ import {
 import { useAuth } from '@/context/auth-context';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '../ui/skeleton';
-import { collection, onSnapshot, query, Timestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
 
 export default function NodesTable() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
   const { toast } = useToast();
-  const [nodes, setNodes] = useState<Node[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [nodes, setNodes] = useState<Node[]>(mockNodes);
   const [nodeToRemove, setNodeToRemove] = useState<Node | null>(null);
 
-  useEffect(() => {
-    if (!user || !user.farmId) {
-      setLoading(false);
-      return;
-    };
-    
-    const q = query(collection(db, `farms/${user.farmId}/nodes`));
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
-      const nodesData: Node[] = [];
-      querySnapshot.forEach((doc) => {
-        nodesData.push({ ...doc.data(), id: doc.id } as Node);
-      });
-      setNodes(nodesData);
-      setLoading(false);
-    }, (error) => {
-        console.error("Error fetching nodes: ", error);
-        toast({
-            variant: "destructive",
-            title: "Error fetching nodes",
-            description: "Could not load node data from the database.",
-        });
-        setLoading(false);
-    });
-
-    return () => unsubscribe();
-  }, [user, toast]);
-  
   const handlePing = (nodeId: string) => {
     toast({
       title: `Pinging ${nodeId}...`,
@@ -126,10 +97,6 @@ export default function NodesTable() {
         return <Badge variant="destructive" className="capitalize">{status}</Badge>;
     }
   };
-
-  if (loading) {
-    return <Skeleton className="h-64" />;
-  }
   
   if (nodes.length === 0) {
     return (
@@ -214,11 +181,7 @@ export default function NodesTable() {
                   <div>
                       <p className="text-sm text-muted-foreground">Location</p>
                       {node.location?.x && node.location?.y ? (
-                        <Button asChild variant="link" className="p-0 h-auto font-semibold">
-                          <Link href={`https://www.google.com/maps/search/?api=1&query=${node.location.y},${node.location.x}`} target="_blank" rel="noopener noreferrer">
-                            View on Map
-                          </Link>
-                        </Button>
+                        <p className="font-semibold">{`X: ${node.location.x}, Y: ${node.location.y}`}</p>
                       ) : (
                         <p className="font-semibold">Not Set</p>
                       )}
