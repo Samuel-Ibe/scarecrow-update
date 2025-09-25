@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from "next/link";
-import { collection, onSnapshot, query, orderBy, limit } from 'firebase/firestore';
+import { collection, onSnapshot, query, orderBy, limit, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/context/auth-context';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
@@ -13,13 +13,26 @@ import { ArrowRight, Loader2 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import type { Alert } from '@/lib/types';
 
+function formatFirestoreTimestamp(timestamp: any): Date {
+    if (timestamp instanceof Timestamp) {
+        return timestamp.toDate();
+    }
+    // Handle ISO string fallback for mock data or other formats
+    return new Date(timestamp);
+}
+
 export default function RecentAlerts() {
   const { user } = useAuth();
   const [recentAlerts, setRecentAlerts] = useState<Alert[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!user?.farmId) return;
+    if (!user?.farmId) {
+        setLoading(false);
+        setError("User is not associated with a farm.");
+        return;
+    };
 
     setLoading(true);
     const alertsRef = collection(db, `farms/${user.farmId}/alerts`);
@@ -32,8 +45,10 @@ export default function RecentAlerts() {
         });
         setRecentAlerts(alertsData);
         setLoading(false);
-    }, (error) => {
-        console.error("Error fetching recent alerts: ", error);
+        setError(null);
+    }, (err) => {
+        console.error("Error fetching recent alerts: ", err);
+        setError("Failed to load recent alerts. Check security rules and network connection.");
         setLoading(false);
     });
 
@@ -55,7 +70,7 @@ export default function RecentAlerts() {
   };
 
   return (
-    <Card className="flex flex-col h-full">
+    <Card className="flex flex-col h-full bg-card/80">
       <CardHeader>
         <CardTitle>Recent Alerts</CardTitle>
         <CardDescription>A summary of the latest bird detection alerts.</CardDescription>
@@ -65,9 +80,13 @@ export default function RecentAlerts() {
             <div className="flex h-48 items-center justify-center">
                 <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
             </div>
+        ) : error ? (
+             <div className="flex h-48 items-center justify-center text-destructive-foreground/80 text-center p-4">
+                <p>{error}</p>
+            </div>
         ) : recentAlerts.length === 0 ? (
             <div className="flex h-48 items-center justify-center text-muted-foreground">
-                <p>No recent alerts.</p>
+                <p>No recent alerts found.</p>
             </div>
         ) : (
             <Table>
@@ -82,7 +101,7 @@ export default function RecentAlerts() {
                 {recentAlerts.map((alert) => (
                 <TableRow key={alert.id}>
                     <TableCell className="font-medium">{alert.nodeId}</TableCell>
-                    <TableCell>{formatDistanceToNow(new Date(alert.timestamp), { addSuffix: true })}</TableCell>
+                    <TableCell>{formatDistanceToNow(formatFirestoreTimestamp(alert.timestamp), { addSuffix: true })}</TableCell>
                     <TableCell>{getSeverityBadge(alert.severity)}</TableCell>
                 </TableRow>
                 ))}

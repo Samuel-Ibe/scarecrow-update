@@ -14,9 +14,14 @@ export default function HealthCards() {
   const { user } = useAuth();
   const [nodes, setNodes] = useState<Node[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!user?.farmId) return;
+    if (!user?.farmId) {
+        setLoading(false);
+        setError("User is not associated with a farm.");
+        return;
+    }
 
     setLoading(true);
     const nodesRef = collection(db, `farms/${user.farmId}/nodes`);
@@ -29,8 +34,10 @@ export default function HealthCards() {
       });
       setNodes(nodesData);
       setLoading(false);
-    }, (error) => {
-        console.error("Error fetching nodes: ", error);
+      setError(null);
+    }, (err) => {
+        console.error("Error fetching nodes: ", err);
+        setError("Failed to load node data. Check security rules and network connection.");
         setLoading(false);
     });
 
@@ -41,10 +48,25 @@ export default function HealthCards() {
      return (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
-                <Card key={i} className="flex h-24 items-center justify-center">
+                <Card key={i} className="flex h-24 items-center justify-center bg-card/80">
                     <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                 </Card>
             ))}
+        </div>
+    )
+  }
+  
+  if (error) {
+    return (
+        <div className="md:col-span-2 lg:col-span-4">
+            <Card className="bg-destructive/20 border-destructive">
+                <CardHeader>
+                    <CardTitle className="text-destructive">Error Loading Node Data</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <p className="text-destructive-foreground">{error}</p>
+                </CardContent>
+            </Card>
         </div>
     )
   }
@@ -65,7 +87,7 @@ export default function HealthCards() {
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
       {stats.map((stat) => (
         <Link href={stat.href} key={stat.title} className="block">
-          <Card className={cn("transition-all hover:shadow-lg hover:-translate-y-1 h-full border-l-4", stat.borderColor)}>
+          <Card className={cn("transition-all hover:shadow-lg hover:-translate-y-1 h-full border-l-4 bg-card/80", stat.borderColor)}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
               <stat.icon className={cn("h-4 w-4 text-muted-foreground", stat.color)} />
