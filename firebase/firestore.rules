@@ -1,37 +1,37 @@
-
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // -----------------------
-    // USERS
-    // -----------------------
+  
+    // Users can read their own user document
     match /users/{userId} {
-      // Admins can read/write all users if they have the custom claim
-      allow read, write: if request.auth != null && request.auth.token.role == 'admin';
-
-      // A user can read/update their own document
-      allow read, update: if request.auth != null && request.auth.uid == userId;
-
-      // Any authenticated user can create their doc at signup
-      allow create: if request.auth != null;
+      allow read, write: if request.auth.uid == userId;
     }
 
-    // -----------------------
-    // FARMS
-    // -----------------------
+    // Admins can read all user documents
+    match /users/{userId} {
+      allow read: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Farm data can be read by the owner or an admin
     match /farms/{farmId} {
-      allow read: if request.auth != null;
+      allow read: if resource.data.ownerUid == request.auth.uid || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
 
-      // Only admins can create/update/delete farms
-      allow create, update, delete: if request.auth != null && request.auth.token.role == 'admin';
+    // Nodes can be read by the farm owner or an admin
+    match /farms/{farmId}/nodes/{nodeId} {
+       allow read, write: if get(/databases/$(database)/documents/farms/$(farmId)).data.ownerUid == request.auth.uid || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
 
-      // Sub-collections are readable by any authenticated user for now
-      // but writes are disabled from the client.
-      match /{allPaths=**} {
-        allow read: if request.auth != null;
-        allow write: if false;
-      }
+    // Alerts can be created by anyone authenticated (for devices) and read by farm owner/admin
+    match /farms/{farmId}/alerts/{alertId} {
+      allow create: if request.auth != null;
+      allow read: if get(/databases/$(database)/documents/farms/$(farmId)).data.ownerUid == request.auth.uid || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Logs can be read by farm owner/admin
+     match /farms/{farmId}/logs/{logId} {
+      allow read: if get(/databases/$(database)/documents/farms/$(farmId)).data.ownerUid == request.auth.uid || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
   }
 }

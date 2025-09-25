@@ -9,6 +9,7 @@ import { HardDrive, CheckCircle, XCircle, BatteryWarning } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export default function HealthCards() {
+  // This component will now use mock data until the Firestore connection is made.
   const totalNodes = mockNodes.length;
   const activeNodes = mockNodes.filter(n => n.status === 'active').length;
   const offlineNodes = totalNodes - activeNodes;

@@ -8,6 +8,7 @@ import { mockAlerts } from "@/lib/mock-data";
 import { formatDistanceToNow } from "date-fns";
 
 export default function RecentAlerts() {
+  // This component will now use mock data until the Firestore connection is made.
   const recentAlerts = mockAlerts.slice(0, 5);
 
   const getSeverityBadge = (severity: 'low' | 'medium' | 'high') => {
