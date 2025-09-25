@@ -18,11 +18,11 @@ export type User = {
 export type Node = {
   id: string;
   location: {
-    latitude: string;
-    longitude: string;
+    x: string;
+    y: string;
   };
   status: 'active' | 'inactive';
-  lastPing: Timestamp | null;
+  lastPing: string | null;
   battery: number;
   health: 'ok' | 'warning' | 'error';
 };
