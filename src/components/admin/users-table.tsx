@@ -1,295 +1,213 @@
-
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import * as z from 'zod';
-import { collection, onSnapshot } from 'firebase/firestore';
+import { collection, onSnapshot, query, orderBy, deleteDoc, doc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MoreHorizontal, Trash2, Pencil, UserPlus, Tractor } from 'lucide-react';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-    DialogFooter,
-} from '@/components/ui/dialog';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { useToast } from '@/hooks/use-toast';
-import type { User } from '@/lib/types';
-import { Skeleton } from '../ui/skeleton';
-
-const UserSchema = z.object({
-  name: z.string().min(1, { message: "Name is required." }),
-  email: z.string().email({ message: "Invalid email address." }),
-  role: z.enum(['admin', 'farmer'], { required_error: "Role is required." }),
-});
+import { 
+  Loader2, 
+  AlertTriangle, 
+  Users, 
+  TreePine, 
+  MapPin, 
+  ExternalLink,
+  Edit,
+  Trash2
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import type { User as UserType } from '@/lib/types';
 
 export default function UsersTable() {
-  const { toast } = useToast();
   const router = useRouter();
-  const [users, setUsers] = useState<User[]>([]);
+  const { toast } = useToast();
+
+  const [users, setUsers] = useState<UserType[]>([]);
   const [loading, setLoading] = useState(true);
-  const [isFormOpen, setIsFormOpen] = useState(false);
-  const [userToDelete, setUserToDelete] = useState<User | null>(null);
-  const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const q = collection(db, 'users');
+    setLoading(true);
+    const usersRef = collection(db, "users");
+    const q = query(usersRef, orderBy("name", "asc"));
+    
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
-      const usersData: User[] = [];
+      const usersData: UserType[] = [];
       querySnapshot.forEach((doc) => {
-        usersData.push({ ...doc.data(), uid: doc.id } as User);
+        usersData.push({ uid: doc.id, ...doc.data() } as UserType);
       });
       setUsers(usersData);
       setLoading(false);
-    }, (error) => {
-      console.error("Error fetching users: ", error);
-      toast({
-        variant: "destructive",
-        title: "Error fetching users",
-        description: "Could not load user data. This is likely a permissions issue. Ensure the admin user has the correct role.",
-      });
+      setError(null);
+    }, (err: any) => {
+      console.error("Error fetching users:", err);
+      setError(`Failed to load users: ${err.message}`);
       setLoading(false);
     });
 
     return () => unsubscribe();
-  }, [toast]);
+  }, []);
 
-  const form = useForm<z.infer<typeof UserSchema>>({
-    resolver: zodResolver(UserSchema),
-  });
+  const openLocationOnMap = (longitude?: string, latitude?: string, farmName?: string) => {
+    if (!longitude || !latitude) return;
+    const mapUrl = `https://maps.google.com/maps?q=${latitude},${longitude}&t=h&z=16`;
+    window.open(mapUrl, '_blank');
+  };
 
-  const onSubmit = (data: z.infer<typeof UserSchema>) => {
-    // In a real app, you'd call a function to update Firestore here.
-    if (editingUser) {
-      // Edit existing user's personal info
-      console.log("Simulating update for user:", editingUser.uid, data);
-      toast({ title: "User Updated", description: `${data.name}'s details have been updated.` });
-    } else {
-      // Add new user
-      console.log("Simulating add new user:", data);
-      toast({ title: "User Added", description: `${data.name} has been added.` });
+  const handleEditUser = (userId: string) => {
+    router.push(`/admin/users/${userId}/edit`);
+  };
+
+  const handleDeleteUser = async (userId: string, userName?: string | null) => {
+    if (!confirm(`Are you sure you want to delete user "${userName || userId}"? This action cannot be undone.`)) {
+      return;
     }
     
-    setIsFormOpen(false);
-    setEditingUser(null);
-    form.reset();
-  };
-
-  const handleEditClick = (user: User) => {
-    setEditingUser(user);
-    form.reset({
-      name: user.name || '',
-      email: user.email || '',
-      role: user.role,
-    });
-    setIsFormOpen(true);
-  };
-  
-  const handleAddClick = () => {
-    setEditingUser(null);
-    form.reset({ name: '', email: '', role: 'farmer' });
-    setIsFormOpen(true);
-  };
-
-  const handleEditFarmClick = (user: User) => {
-    if (user.role === 'farmer') {
-      router.push(`/admin/users/${user.uid}/edit`);
+    try {
+      await deleteDoc(doc(db, "users", userId));
+      toast({ 
+        title: "User deleted", 
+        description: `${userName || 'The user'} has been removed from the system.` 
+      });
+    } catch (err: any) {
+      console.error("Error deleting user:", err);
+      toast({ 
+        variant: "destructive", 
+        title: "Delete failed", 
+        description: err.message 
+      });
     }
   };
 
-  const handleDelete = (uid: string) => {
-    // In a real app, you would call a function to delete from Firestore here.
-    console.log("Simulating delete for user:", uid);
-    setUserToDelete(null);
-    toast({ title: "User Deleted", variant: "destructive" });
+  const getRoleBadge = (role?: string) => {
+    const variants = {
+      admin: "bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-900/20 dark:text-purple-300 dark:border-purple-800",
+      device: "bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/20 dark:text-blue-300 dark:border-blue-800",
+      farmer: "bg-green-100 text-green-800 border-green-200 dark:bg-green-900/20 dark:text-green-300 dark:border-green-800"
+    };
+    const displayRole = role || 'farmer';
+    return (
+      <Badge className={cn("border text-xs font-semibold", variants[displayRole as keyof typeof variants] || variants.farmer)}>
+        {displayRole.toUpperCase()}
+      </Badge>
+    );
   };
-
-
-  const getRoleBadge = (role: 'admin' | 'farmer') => {
-    switch (role) {
-      case 'admin':
-        return <Badge variant="destructive">Admin</Badge>;
-      case 'farmer':
-        return <Badge variant="secondary">Farmer</Badge>;
-      default:
-        return <Badge>Unknown</Badge>;
-    }
-  }
 
   if (loading) {
     return (
-      <Card>
+      <div className="flex justify-center items-center h-64 bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800 rounded-xl border">
+        <div className="text-center space-y-4">
+          <Loader2 className="h-12 w-12 animate-spin text-blue-500 mx-auto" />
+          <h3 className="text-lg font-semibold">Loading Users</h3>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card className="border-red-200 bg-red-50/50 dark:border-red-800 dark:bg-red-950/50">
         <CardContent className="pt-6">
-           <div className="space-y-2">
-             <Skeleton className="h-12 w-full" />
-             <Skeleton className="h-12 w-full" />
-             <Skeleton className="h-12 w-full" />
-           </div>
+            <div className="text-center space-y-2">
+                <AlertTriangle className="h-12 w-12 text-red-500 mx-auto" />
+                <h3 className="text-lg font-semibold text-red-700 dark:text-red-300">Error Loading Users</h3>
+                <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+            </div>
         </CardContent>
       </Card>
-    )
+    );
   }
 
   return (
-    <Card>
-      <CardContent className="pt-6">
-        <div className="flex justify-end mb-4">
-          <Button onClick={handleAddClick}>
-            <UserPlus className="mr-2 h-4 w-4"/>
-            Add User
-          </Button>
-        </div>
+    <div className="space-y-6">
+      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+        {users.map((user) => (
+          <Card key={user.uid} className="group hover:shadow-xl transition-all duration-300 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden">
+            <CardContent className="pt-6">
+                <div className="flex flex-col h-full">
+                     {/* User Info */}
+                    <div className="flex-1 space-y-3">
+                        <div className="flex items-center gap-3">
+                            <h3 className="font-semibold text-xl">{user.name || 'Unnamed User'}</h3>
+                            {getRoleBadge(user.role)}
+                        </div>
+                        <p className="text-sm text-muted-foreground">{user.email}</p>
+                        
+                        {/* Farm Info */}
+                        {user.farmInfo && (
+                        <div className="bg-muted/50 rounded-lg p-4 space-y-2">
+                            <div className="flex items-center justify-between">
+                            <h4 className="font-medium flex items-center gap-2">
+                                <TreePine className="h-4 w-4" />
+                                {user.farmInfo.name || 'Unnamed Farm'}
+                            </h4>
+                            {user.farmInfo.latitude && user.farmInfo.longitude && (
+                                <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => openLocationOnMap(
+                                    user.farmInfo!.longitude, 
+                                    user.farmInfo!.latitude, 
+                                    user.farmInfo!.name
+                                )}
+                                className="text-blue-600 hover:text-blue-700 h-auto p-1"
+                                >
+                                <MapPin className="h-4 w-4 mr-1" />
+                                <ExternalLink className="h-3 w-3" />
+                                </Button>
+                            )}
+                            </div>
+                            <div className="grid grid-cols-2 gap-2 text-xs">
+                                <div>
+                                    <span className="text-muted-foreground">Size:</span>
+                                    <p>{user.farmInfo.size || 'N/A'}</p>
+                                </div>
+                                <div className="font-mono">
+                                    <span className="text-muted-foreground">Lat/Lon:</span>
+                                    <p>{user.farmInfo.latitude || 'N/A'}, {user.farmInfo.longitude || 'N/A'}</p>
+                                </div>
+                            </div>
+                        </div>
+                        )}
+                    </div>
 
-        {/* Form Dialog for Personal Info */}
-        <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>{editingUser ? 'Edit Personal Details' : 'Add New User'}</DialogTitle>
-                    <DialogDescription>
-                        {editingUser ? 'Update the personal details for this user.' : 'Enter the details for the new user.'}
-                    </DialogDescription>
-                </DialogHeader>
-                <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                        <FormField control={form.control} name="name" render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Full Name</FormLabel>
-                                <FormControl><Input placeholder="Jane Doe" {...field} value={field.value ?? ''} /></FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}/>
-                         <FormField control={form.control} name="email" render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Email</FormLabel>
-                                <FormControl><Input type="email" placeholder="jane.d@example.com" {...field} value={field.value ?? ''} /></FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}/>
-                         <FormField control={form.control} name="role" render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Role</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                    <FormControl>
-                                        <SelectTrigger><SelectValue placeholder="Select a role" /></SelectTrigger>
-                                    </FormControl>
-                                    <SelectContent>
-                                        <SelectItem value="farmer">Farmer</SelectItem>
-                                        <SelectItem value="admin">Admin</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                                <FormMessage />
-                            </FormItem>
-                        )}/>
-                        <DialogFooter>
-                            <Button type="submit">
-                                {editingUser ? 'Save Changes' : 'Create User'}
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                </Form>
-            </DialogContent>
-        </Dialog>
-        
-        {/* Delete Confirmation Dialog */}
-        <AlertDialog open={!!userToDelete} onOpenChange={() => setUserToDelete(null)}>
-            <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                        This action cannot be undone. This will permanently delete the user <span className="font-bold">{userToDelete?.name}</span>.
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={() => handleDelete(userToDelete!.uid)}>
+                    {/* Actions */}
+                    <div className="flex gap-2 mt-6">
+                        <Button
+                        variant="outline"
+                        onClick={() => handleEditUser(user.uid)}
+                        className="w-full"
+                        >
+                        <Edit className="h-4 w-4 mr-2" />
+                        Edit
+                        </Button>
+                        <Button
+                        variant="destructive"
+                        onClick={() => handleDeleteUser(user.uid, user.name)}
+                        className="w-full"
+                        >
+                        <Trash2 className="h-4 w-4 mr-2" />
                         Delete
-                    </AlertDialogAction>
-                </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
-
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Role</TableHead>
-              <TableHead>Farm</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {users.map((user: User) => (
-              <TableRow key={user.uid}>
-                <TableCell className="font-medium">{user.name}</TableCell>
-                <TableCell>{user.email}</TableCell>
-                <TableCell>{getRoleBadge(user.role)}</TableCell>
-                <TableCell>{user.farmInfo?.name || 'N/A'}</TableCell>
-                <TableCell className="text-right">
-                   <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" className="h-8 w-8 p-0">
-                            <span className="sr-only">Open menu</span>
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                           <DropdownMenuItem onClick={() => handleEditClick(user)}>
-                                <Pencil className="mr-2 h-4 w-4"/>
-                                Edit Personal Details
-                           </DropdownMenuItem>
-                           {user.role === 'farmer' && (
-                            <DropdownMenuItem onClick={() => handleEditFarmClick(user)}>
-                                <Tractor className="mr-2 h-4 w-4"/>
-                                Edit Farm Details
-                            </DropdownMenuItem>
-                           )}
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem className="text-destructive" onClick={() => setUserToDelete(user)}>
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Delete User
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
+                        </Button>
+                    </div>
+                </div>
+            </CardContent>
+          </Card>
+        ))}
+         {users.length === 0 && (
+            <div className="md:col-span-2 xl:col-span-3">
+                 <Card className="flex items-center justify-center h-48">
+                    <div className="text-center">
+                        <Users className="h-12 w-12 text-muted-foreground mx-auto mb-2" />
+                        <p className="text-muted-foreground">No users found.</p>
+                    </div>
+                </Card>
+            </div>
+         )}
+      </div>
+    </div>
   );
 }
-    
-
-    

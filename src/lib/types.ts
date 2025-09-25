@@ -4,7 +4,7 @@ export type User = {
   uid: string;
   name: string | null;
   email: string | null;
-  role: 'admin' | 'farmer';
+  role: 'admin' | 'farmer' | 'device';
   phone?: string;
   farmId?: string;
   farmInfo?: {
@@ -22,7 +22,7 @@ export type Node = {
     y: number;
   };
   status: 'active' | 'inactive';
-  lastPing: string | null;
+  lastPing: string | Timestamp | null;
   battery: number;
   health: 'ok' | 'warning' | 'error';
 };
@@ -30,14 +30,14 @@ export type Node = {
 export type Alert = {
   id: string;
   nodeId: string;
-  timestamp: string;
+  timestamp: string | Timestamp;
   photoUrl?: string;
   severity: 'low' | 'medium' | 'high';
 };
 
 export type Log = {
   id: string;
-  timestamp: string;
+  timestamp: string | Timestamp;
   nodeId?: string;
   eventType: 'alert' | 'connection' | 'disconnection' | 'system';
   details: string;

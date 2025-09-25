@@ -45,6 +45,7 @@ export default function DashboardPage() {
         <PageHeader
           title="Dashboard"
           description="An overview of your farm's status and bird activity."
+          isDashboard={true}
         />
 
         <Suspense fallback={<Skeleton className="h-24 w-full bg-black/20" />}>
