@@ -20,7 +20,7 @@ export async function getWeatherSummary(input: WeatherSummaryInput): Promise<Wea
 
 const prompt = ai.definePrompt({
   name: 'weatherSummaryPrompt',
-  model: googleAI('gemini-pro'),
+  model: 'gemini-pro',
   tools: [getWeatherForecastTool],
   input: { schema: WeatherSummaryInputSchema },
   output: { schema: WeatherSummaryOutputSchema },

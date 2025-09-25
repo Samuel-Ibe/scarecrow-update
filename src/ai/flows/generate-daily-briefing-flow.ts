@@ -33,7 +33,7 @@ export async function generateDailyBriefing(location: {latitude: number, longitu
 
 const prompt = ai.definePrompt({
   name: 'generateDailyBriefingPrompt',
-  model: googleAI('gemini-pro'),
+  model: 'gemini-pro',
   tools: [getWeatherForecastTool, getSystemStatusTool],
   output: { schema: GenerateDailyBriefingOutputSchema },
   prompt: `You are an agricultural assistant. Your task is to provide a daily briefing for a farmer.
