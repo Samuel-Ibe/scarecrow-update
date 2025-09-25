@@ -31,6 +31,9 @@ export default function HealthCards() {
         });
         setNodes(nodesData);
         setLoading(false);
+    }, (error) => {
+        console.error("Error fetching nodes: ", error);
+        setLoading(false);
     });
 
     return () => unsubscribe();
