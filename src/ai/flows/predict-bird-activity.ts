@@ -1,4 +1,4 @@
-// predict-bird-activity.ts
+
 'use server';
 
 /**
@@ -10,28 +10,8 @@
  */
 
 import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
 import { googleAI } from '@genkit-ai/googleai';
-
-const DetectionFrequencyEntrySchema = z.object({
-  time: z.string().describe('The time of day (HH:MM format).'),
-  detections: z.number().describe('The number of bird detections at this time.'),
-});
-
-const PredictBirdActivityInputSchema = z.object({
-  detectionFrequency: z.array(DetectionFrequencyEntrySchema).describe('A list of bird detection frequencies over a period of time.'),
-});
-
-export type PredictBirdActivityInput = z.infer<typeof PredictBirdActivityInputSchema>;
-
-const PredictBirdActivityOutputSchema = z.object({
-  activityLevel: z
-    .enum(['low', 'medium', 'high'])
-    .describe('The predicted bird activity level for the next few hours.'),
-  reasoning: z.string().describe('The reasoning behind the prediction, based on trends and peak times.'),
-});
-
-export type PredictBirdActivityOutput = z.infer<typeof PredictBirdActivityOutputSchema>;
+import { PredictBirdActivityInputSchema, PredictBirdActivityOutputSchema, type PredictBirdActivityInput, type PredictBirdActivityOutput } from '@/ai/types';
 
 export async function predictBirdActivity(input: PredictBirdActivityInput): Promise<PredictBirdActivityOutput> {
   return predictBirdActivityFlow(input);

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+// Weather Summary Flow
 export const WeatherSummaryInputSchema = z.object({
   latitude: z.number().describe('The latitude for the weather forecast.'),
   longitude: z.number().describe('The longitude for the weather forecast.'),
@@ -21,6 +22,7 @@ export const WeatherSummaryOutputSchema = z.object({
 export type WeatherSummaryOutput = z.infer<typeof WeatherSummaryOutputSchema>;
 
 
+// Pest Identification Flow
 export const IdentifyPestInputSchema = z.object({
   photoDataUri: z
     .string()
@@ -39,3 +41,66 @@ export const IdentifyPestOutputSchema = z.object({
   recommendations: z.string().describe("High-level, non-pesticide recommendations for managing or controlling the pest."),
 });
 export type IdentifyPestOutput = z.infer<typeof IdentifyPestOutputSchema>;
+
+
+// Ask Farm Assistant Flow
+export const AskFarmAssistantInputSchema = z.object({
+  question: z.string().describe("The user's question about the farm."),
+  location: z.object({
+    latitude: z.number(),
+    longitude: z.number(),
+  }),
+});
+export type AskFarmAssistantInput = z.infer<typeof AskFarmAssistantInputSchema>;
+
+export const AskFarmAssistantOutputSchema = z.object({
+  answer: z.string().describe('The text response to the user\'s question.'),
+  audioDataUri: z.string().describe('The audio response as a data URI.'),
+});
+export type AskFarmAssistantOutput = z.infer<
+  typeof AskFarmAssistantOutputSchema
+>;
+
+
+// Generate Daily Briefing Flow
+export const GenerateDailyBriefingInputSchema = z.object({
+  location: z.object({
+    latitude: z.number(),
+    longitude: z.number(),
+  }),
+  detectionFrequency: z.array(z.any()),
+});
+export type GenerateDailyBriefingInput = z.infer<typeof GenerateDailyBriefingInputSchema>;
+
+export const GenerateDailyBriefingOutputSchema = z.object({
+  weather: z.object({
+    summary: z.string().describe("A very concise, farmer-friendly summary of the day's weather. Mention temperature, chance of rain, and wind."),
+  }),
+  birdActivity: z.object({
+    prediction: z.string().describe("A prediction of bird activity for the day, including the expected level (e.g., low, high) and a brief reason."),
+  }),
+  systemStatus: z.object({
+    summary: z.string().describe("A summary of the system status, mentioning the number of offline nodes and any critical alerts. If all is well, state that the system is operating normally."),
+  }),
+});
+export type GenerateDailyBriefingOutput = z.infer<typeof GenerateDailyBriefingOutputSchema>;
+
+
+// Predict Bird Activity Flow
+const DetectionFrequencyEntrySchema = z.object({
+  time: z.string().describe('The time of day (HH:MM format).'),
+  detections: z.number().describe('The number of bird detections at this time.'),
+});
+
+export const PredictBirdActivityInputSchema = z.object({
+  detectionFrequency: z.array(DetectionFrequencyEntrySchema).describe('A list of bird detection frequencies over a period of time.'),
+});
+export type PredictBirdActivityInput = z.infer<typeof PredictBirdActivityInputSchema>;
+
+export const PredictBirdActivityOutputSchema = z.object({
+  activityLevel: z
+    .enum(['low', 'medium', 'high'])
+    .describe('The predicted bird activity level for the next few hours.'),
+  reasoning: z.string().describe('The reasoning behind the prediction, based on trends and peak times.'),
+});
+export type PredictBirdActivityOutput = z.infer<typeof PredictBirdActivityOutputSchema>;

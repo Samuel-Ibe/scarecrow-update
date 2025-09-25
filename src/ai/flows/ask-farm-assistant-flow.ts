@@ -13,26 +13,7 @@ import { z } from 'zod';
 import { getWeatherForecastTool } from '@/ai/tools/get-weather-forecast';
 import { getSystemStatusTool } from '@/ai/tools/get-system-status';
 import wav from 'wav';
-import { googleAI } from '@genkit-ai/googleai';
-
-const AskFarmAssistantInputSchema = z.object({
-  question: z.string().describe("The user's question about the farm."),
-  farmInfo: z.object({
-    name: z.string().describe("The name of the user's farm."),
-    size: z.string().describe("The size of the farm (e.g., in acres or hectares)."),
-    latitude: z.number().describe("The geographic latitude of the farm."),
-    longitude: z.number().describe("The geographic longitude of the farm."),
-  }),
-});
-export type AskFarmAssistantInput = z.infer<typeof AskFarmAssistantInputSchema>;
-
-const AskFarmAssistantOutputSchema = z.object({
-  answer: z.string().describe('The text response to the user\'s question.'),
-  audioDataUri: z.string().describe('The audio response as a data URI.'),
-});
-export type AskFarmAssistantOutput = z.infer<
-  typeof AskFarmAssistantOutputSchema
->;
+import { AskFarmAssistantInputSchema, AskFarmAssistantOutputSchema, type AskFarmAssistantInput, type AskFarmAssistantOutput } from '@/ai/types';
 
 export async function askFarmAssistant(
   input: AskFarmAssistantInput
@@ -44,16 +25,12 @@ const prompt = ai.definePrompt({
   name: 'askFarmAssistantPrompt',
   tools: [getWeatherForecastTool, getSystemStatusTool],
   input: { schema: AskFarmAssistantInputSchema },
-  prompt: `You are a friendly and helpful farm assistant named 'Sentinel'. Your goal is to answer the user's questions about their farm based on the available data from your tools and the farm details provided.
+  prompt: `You are a friendly and helpful farm assistant named 'Sentinel'. Your goal is to answer the user's questions about their farm based on the available data from your tools.
 
   Keep your answers concise and conversational.
 
-  Farm Details:
-  - Name: {{farmInfo.name}}
-  - Size: {{farmInfo.size}}
-  - Location: latitude: {{{farmInfo.latitude}}}, longitude: {{{farmInfo.longitude}}}
-  
   User's question: "{{question}}"
+  Farm location: latitude: {{{location.latitude}}}, longitude: {{{location.longitude}}}.
   `,
 });
 
