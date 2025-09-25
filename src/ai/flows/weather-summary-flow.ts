@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview A flow to get and summarize the weather forecast.
@@ -21,14 +22,14 @@ const prompt = ai.definePrompt({
   tools: [getWeatherForecastTool],
   input: { schema: WeatherSummaryInputSchema },
   output: { schema: WeatherSummaryOutputSchema },
-  prompt: `You are a helpful agricultural assistant. The user wants to know the weather forecast for their farm at latitude: {{{latitude}}}, longitude: {{{longitude}}}.
+  prompt: `You are a helpful agricultural assistant. Your task is to provide a weather summary for a farm.
   
-  1. Use the getWeatherForecast tool to get the 7-day forecast for the provided coordinates.
+  1. Use the getWeatherForecast tool to get the 7-day forecast for the farm's location: latitude: {{{latitude}}}, longitude: {{{longitude}}}.
   2. Analyze the forecast data you receive from the tool.
   3. Based on the data, generate a concise, farmer-friendly summary. Highlight important events like upcoming rain, frost risks (if temperatures are low), high wind speeds, or drastic temperature shifts.
   4. Also, return the structured forecast data you received from the tool.
   
-  Do not make up weather data. Only use the data returned by the tool. Address the user in a helpful and direct tone.`,
+  Do not make up weather data. Only use the data returned by the tool. Address the user in a helpful and direct tone. Populate the 'summary' and 'forecast' fields in the JSON output.`,
 });
 
 
