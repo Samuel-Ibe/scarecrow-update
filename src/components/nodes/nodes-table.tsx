@@ -236,7 +236,11 @@ export default function NodesTable() {
                   <Wifi className="h-8 w-8 text-muted-foreground" />
                   <div>
                       <p className="text-sm text-muted-foreground">Last Activity</p>
-                      <p className="font-semibold">{node.lastPing ? formatDistanceToNow(node.lastPing.toDate(), { addSuffix: true }) : 'Never'}</p>
+                      <p className="font-semibold">
+                        {node.lastPing && node.lastPing instanceof Timestamp 
+                          ? formatDistanceToNow(node.lastPing.toDate(), { addSuffix: true }) 
+                          : 'Never'}
+                      </p>
                   </div>
               </div>
             </div>

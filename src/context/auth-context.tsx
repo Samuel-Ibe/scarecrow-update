@@ -98,7 +98,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const farmsRef = collection(db, 'farms');
     const farmDoc = await addDoc(farmsRef, {
         name: `${name}'s Farm`,
-        ownerId: cred.user.uid,
+        ownerUid: cred.user.uid,
     });
 
 
