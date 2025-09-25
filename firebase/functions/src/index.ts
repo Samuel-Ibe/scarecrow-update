@@ -4,6 +4,7 @@
  * It exports all the functions from the other files in this directory.
  * When you deploy, Firebase will look at this file to determine which
  * functions to make available.
+ * This comment is added to trigger a redeployment.
  */
 
 // Initialize Firebase Admin SDK
