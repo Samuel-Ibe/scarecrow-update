@@ -10,7 +10,7 @@ export async function getWeeklyForecast(lat: number, lon: number): Promise<Weath
   // We're ignoring lat/lon for this mock service, but they would be used in a real API call.
   console.log(`Fetching mock weather for lat: ${lat}, lon: ${lon}`);
 
-  const today = new Date('2025-06-25T12:00:00.000Z');
+  const today = new Date();
   const forecast: WeatherData[] = [];
 
   for (let i = 0; i < 7; i++) {
