@@ -1,48 +1,98 @@
 
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Image from 'next/image';
 import { DateRange } from 'react-day-picker';
-import { format, isWithinInterval } from 'date-fns';
-import { mockAlerts, mockNodes } from '@/lib/mock-data';
-import type { Alert } from '@/lib/types';
+import { format, startOfDay, endOfDay } from 'date-fns';
+import { useAuth } from '@/context/auth-context';
+import { db } from '@/lib/firebase';
+import { collection, onSnapshot, query, where, orderBy, Timestamp } from 'firebase/firestore';
+import type { Alert, Node } from '@/lib/types';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
-import { Calendar as CalendarIcon } from 'lucide-react';
+import { Calendar as CalendarIcon, Loader2 } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import imageData from '@/lib/placeholder-images.json';
 
+function formatFirestoreTimestamp(timestamp: any): Date {
+    if (timestamp instanceof Timestamp) {
+        return timestamp.toDate();
+    }
+    return new Date(timestamp);
+}
+
 export default function AlertsTable() {
+  const { user } = useAuth();
+  const [alerts, setAlerts] = useState<Alert[]>([]);
+  const [nodes, setNodes] = useState<Node[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
   const [nodeFilter, setNodeFilter] = useState<string>('all');
   const [severityFilter, setSeverityFilter] = useState<string>('all');
   const [dateFilter, setDateFilter] = useState<DateRange | undefined>();
 
-  const filteredAlerts = useMemo(() => {
-    return mockAlerts.filter((alert) => {
-      const isNodeMatch = nodeFilter === 'all' || alert.nodeId === nodeFilter;
-      const isSeverityMatch = severityFilter === 'all' || alert.severity === severityFilter;
+  // Fetch nodes for the filter dropdown
+  useEffect(() => {
+    if (!user?.farmId) return;
 
-      let isDateMatch = true;
-      if (dateFilter?.from) {
-        const alertDate = new Date(alert.timestamp);
-        if (dateFilter.to) {
-          // Date range
-          isDateMatch = isWithinInterval(alertDate, { start: dateFilter.from, end: dateFilter.to });
-        } else {
-          // Single date
-          isDateMatch = format(alertDate, 'yyyy-MM-dd') === format(dateFilter.from, 'yyyy-MM-dd');
-        }
-      }
-      
-      return isNodeMatch && isSeverityMatch && isDateMatch;
+    const nodesRef = collection(db, `farms/${user.farmId}/nodes`);
+    const unsubscribe = onSnapshot(nodesRef, (snapshot) => {
+        const nodesData: Node[] = [];
+        snapshot.forEach(doc => nodesData.push({ id: doc.id, ...doc.data() } as Node));
+        setNodes(nodesData);
     });
-  }, [nodeFilter, severityFilter, dateFilter]);
+
+    return () => unsubscribe();
+  }, [user?.farmId]);
+
+  // Fetch alerts based on filters
+  useEffect(() => {
+    if (!user?.farmId) {
+        setLoading(false);
+        setError("User is not associated with a farm.");
+        return;
+    }
+    
+    setLoading(true);
+    
+    let alertsRef: any = collection(db, `farms/${user.farmId}/alerts`);
+    let q = query(alertsRef, orderBy('timestamp', 'desc'));
+
+    if (nodeFilter !== 'all') {
+        q = query(q, where('nodeId', '==', nodeFilter));
+    }
+    if (severityFilter !== 'all') {
+        q = query(q, where('severity', '==', severityFilter));
+    }
+    if (dateFilter?.from) {
+        const start = startOfDay(dateFilter.from);
+        const end = dateFilter.to ? endOfDay(dateFilter.to) : endOfDay(dateFilter.from);
+        q = query(q, where('timestamp', '>=', start), where('timestamp', '<=', end));
+    }
+
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const alertsData: Alert[] = [];
+      querySnapshot.forEach((doc) => {
+        alertsData.push({ id: doc.id, ...doc.data() } as Alert);
+      });
+      setAlerts(alertsData);
+      setLoading(false);
+      setError(null);
+    }, (err) => {
+      console.error("Error fetching alerts: ", err);
+      setError(`Failed to load alerts: ${err.message}. Check Firestore security rules.`);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [user?.farmId, nodeFilter, severityFilter, dateFilter]);
 
   const getSeverityBadge = (severity: 'low' | 'medium' | 'high') => {
     switch (severity) {
@@ -66,7 +116,7 @@ export default function AlertsTable() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Nodes</SelectItem>
-              {mockNodes.map(node => (
+              {nodes.map(node => (
                 <SelectItem key={node.id} value={node.id}>{node.id}</SelectItem>
               ))}
             </SelectContent>
@@ -133,11 +183,23 @@ export default function AlertsTable() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filteredAlerts.length > 0 ? (
-              filteredAlerts.map((alert: Alert) => (
+            {loading ? (
+                <TableRow>
+                    <TableCell colSpan={4} className="h-24 text-center">
+                        <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" />
+                    </TableCell>
+                </TableRow>
+            ) : error ? (
+                 <TableRow>
+                    <TableCell colSpan={4} className="h-24 text-center text-destructive">
+                        {error}
+                    </TableCell>
+                </TableRow>
+            ) : alerts.length > 0 ? (
+              alerts.map((alert: Alert) => (
                 <TableRow key={alert.id}>
                   <TableCell className="font-medium">{alert.nodeId}</TableCell>
-                  <TableCell>{format(new Date(alert.timestamp), 'PPpp')}</TableCell>
+                  <TableCell>{format(formatFirestoreTimestamp(alert.timestamp), 'PPpp')}</TableCell>
                   <TableCell>{getSeverityBadge(alert.severity)}</TableCell>
                   <TableCell>
                     {alert.photoUrl ? (
@@ -146,7 +208,7 @@ export default function AlertsTable() {
                             <Button variant="outline" size="sm">View</Button>
                          </PopoverTrigger>
                          <PopoverContent className="w-80">
-                            <Image src={imageData.agritech} width={600} height={400} alt={`Alert photo from ${alert.nodeId}`} className="rounded-md" data-ai-hint="agritech"/>
+                            <Image src={alert.photoUrl} width={600} height={400} alt={`Alert photo from ${alert.nodeId}`} className="rounded-md" />
                          </PopoverContent>
                        </Popover>
                     ) : (
@@ -158,7 +220,7 @@ export default function AlertsTable() {
             ) : (
               <TableRow>
                 <TableCell colSpan={4} className="h-24 text-center">
-                  No alerts found.
+                  No alerts found for the selected filters.
                 </TableCell>
               </TableRow>
             )}

@@ -1,85 +1,73 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
     // ---------------------------------
     // Helper Functions
     // ---------------------------------
     function isOwner(farmId) {
       return request.auth != null && request.auth.uid == get(/databases/$(database)/documents/farms/$(farmId)).data.ownerUid;
     }
-
+    
+    function isFarmMember(farmId) {
+      // Check if user is owner OR has farmId in their user document
+      return request.auth != null && (
+        isOwner(farmId) || 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.farmId == farmId
+      );
+    }
+    
     function isDevice(farmId) {
-      // A device can write if it's authenticated and has the 'device' role claim.
-      // For added security, you could also check if the device is registered to the specific farm.
       return request.auth != null && request.auth.token.role == 'device';
     }
-
+    
     function isAdmin() {
       return request.auth != null && request.auth.token.role == 'admin';
     }
-
+    
     // ---------------------------------
     // USERS Collection
     // ---------------------------------
     match /users/{userId} {
-      // An admin can manage any user document.
       allow read, write: if isAdmin();
-      
-      // A user can read or update their own document.
       allow read, update: if request.auth != null && request.auth.uid == userId;
-
-      // Any authenticated user can create their own user document upon signup.
       allow create: if request.auth != null && request.auth.uid == userId;
     }
-
+    
     // ---------------------------------
     // FARMS Collection
     // ---------------------------------
     match /farms/{farmId} {
-      // Admins and farm owners can read and update farm details.
-      allow read, update: if isAdmin() || isOwner(farmId);
-      
-      // Only authenticated users can create a farm, and they must be the owner.
+      // Admins, farm owners, and farm members can read farm details
+      allow read: if isAdmin() || isOwner(farmId) || isFarmMember(farmId);
+      allow update: if isAdmin() || isOwner(farmId);
       allow create: if request.auth != null && request.auth.uid == request.resource.data.ownerUid;
-
+      
       // ---------------------------------
       // NODES Subcollection
       // ---------------------------------
       match /nodes/{nodeId} {
-        // Farm owners and admins can read all node data.
-        allow read: if isOwner(farmId) || isAdmin();
-        
-        // Only a trusted device can update its own status (ping).
-        // Owners and admins can also manage nodes.
+        // Farm members, owners and admins can read all node data
+        allow read: if isFarmMember(farmId) || isAdmin();
         allow write: if isDevice(farmId) || isOwner(farmId) || isAdmin();
       }
-
+      
       // ---------------------------------
       // ALERTS Subcollection
       // ---------------------------------
       match /alerts/{alertId} {
-        // Farm owners and admins can read alerts.
-        allow read: if isOwner(farmId) || isAdmin();
-        
-        // Only a trusted device can create a new alert.
+        // Farm members, owners and admins can read alerts
+        allow read: if isFarmMember(farmId) || isAdmin();
         allow create: if isDevice(farmId);
-
-        // Disallow updates and deletes by default for immutability.
         allow update, delete: if false;
       }
-
+      
       // ---------------------------------
       // LOGS Subcollection
       // ---------------------------------
       match /logs/{logId} {
-        // Farm owners and admins can read logs.
-        allow read: if isOwner(farmId) || isAdmin();
-
-        // Only a trusted device can create a new log entry.
+        // Farm members, owners and admins can read logs
+        allow read: if isFarmMember(farmId) || isAdmin();
         allow create: if isDevice(farmId);
-
-        // Disallow updates and deletes by default for immutability.
         allow update, delete: if false;
       }
     }
