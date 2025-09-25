@@ -2,6 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { collection, onSnapshot, query, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -56,9 +57,16 @@ export default function NodesTable() {
         // Firestore timestamps need to be converted to JS Dates.
         const lastPingTimestamp = data.lastPing instanceof Timestamp ? data.lastPing.toDate().toISOString() : new Date().toISOString();
         
+        // Correcting the typo "longtitude" to "longitude" from the database
+        const locationData = {
+          latitude: data.location.latitude,
+          longitude: data.location.longtitude || data.location.longitude,
+        };
+
         nodesData.push({ 
           id: doc.id,
           ...data,
+          location: locationData,
           lastPing: lastPingTimestamp,
         } as Node);
       });
@@ -212,8 +220,16 @@ export default function NodesTable() {
               <div className="flex items-center gap-4 rounded-lg bg-muted/50 p-4">
                   <MapPin className="h-8 w-8 text-muted-foreground" />
                   <div>
-                      <p className="text-sm text-muted-foreground">Location (X, Y)</p>
-                      <p className="font-semibold">{node.location?.x || 'N/A'}, {node.location?.y || 'N/A'}</p>
+                      <p className="text-sm text-muted-foreground">Location</p>
+                      {node.location?.latitude && node.location?.longitude ? (
+                        <Button asChild variant="link" className="p-0 h-auto font-semibold">
+                          <Link href={`https://www.google.com/maps/search/?api=1&query=${node.location.latitude},${node.location.longitude}`} target="_blank" rel="noopener noreferrer">
+                            View on Map
+                          </Link>
+                        </Button>
+                      ) : (
+                        <p className="font-semibold">Not Set</p>
+                      )}
                   </div>
               </div>
               <div className="col-span-1 md:col-span-2 flex items-center gap-4 rounded-lg bg-muted/50 p-4">
