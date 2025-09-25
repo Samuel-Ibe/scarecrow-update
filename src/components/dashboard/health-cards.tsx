@@ -3,42 +3,22 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { collection, onSnapshot, query } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { mockNodes } from "@/lib/mock-data";
 import type { Node } from "@/lib/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { HardDrive, CheckCircle, XCircle, BatteryWarning } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "../ui/skeleton";
-import { useAuth } from "@/context/auth-context";
 
 export default function HealthCards() {
-  const { user } = useAuth();
   const [nodes, setNodes] = useState<Node[]>([]);
   const [loading, setLoading] =useState(true);
 
   useEffect(() => {
-    if (!user?.farmId) {
-      setLoading(false);
-      return;
-    }
-    
-    const q = query(collection(db, `farms/${user.farmId}/nodes`));
-
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
-      const nodesData: Node[] = [];
-      querySnapshot.forEach((doc) => {
-        nodesData.push({ id: doc.id, ...doc.data() } as Node);
-      });
-      setNodes(nodesData);
-      setLoading(false);
-    }, (error) => {
-      console.error("Error fetching nodes: ", error);
-      setLoading(false);
-    });
-
-    return () => unsubscribe();
-  }, [user]);
+    // Simulate fetching data
+    setNodes(mockNodes);
+    setLoading(false);
+  }, []);
   
   if (loading) {
     return (

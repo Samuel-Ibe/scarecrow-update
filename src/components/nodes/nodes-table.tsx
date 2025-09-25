@@ -3,14 +3,13 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { collection, onSnapshot, query, Timestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { mockNodes } from '@/lib/mock-data';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import type { Node } from '@/lib/types';
 import { formatDistanceToNow } from 'date-fns';
-import { Wifi, Volume2, Trash2, Power, Battery, Thermometer, MapPin, Loader2 } from "lucide-react";
+import { Wifi, Volume2, Trash2, Power, Battery, Thermometer, MapPin } from "lucide-react";
 import { Badge } from '@/components/ui/badge';
 import {
   AlertDialog,
@@ -46,40 +45,11 @@ export default function NodesTable() {
   const [nodeToRemove, setNodeToRemove] = useState<Node | null>(null);
 
   useEffect(() => {
-    if (!user?.farmId) {
-      setLoading(false);
-      return;
-    }
-    
-    const q = query(collection(db, `farms/${user.farmId}/nodes`));
-
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
-      const nodesData: Node[] = [];
-      querySnapshot.forEach((doc) => {
-        const data = doc.data();
-        
-        const locationData = {
-          latitude: data.location?.latitude || '0',
-          longitude: data.location?.longitude || '0',
-        };
-
-        nodesData.push({ 
-          id: doc.id,
-          ...data,
-          location: locationData,
-          lastPing: data.lastPing, // Keep as Timestamp
-        } as Node);
-      });
-      setNodes(nodesData);
-      setLoading(false);
-    }, (error) => {
-      console.error("Error fetching nodes: ", error);
-      toast({ variant: 'destructive', title: "Error fetching nodes", description: "Could not load node data."});
-      setLoading(false);
-    });
-
-    return () => unsubscribe();
-  }, [user, toast]);
+    // This now uses mock data as per the project's original data flow.
+    // The next step would be to connect this to a backend service/function.
+    setNodes(mockNodes);
+    setLoading(false);
+  }, []);
   
   const handlePing = (nodeId: string) => {
     toast({
@@ -92,7 +62,8 @@ export default function NodesTable() {
         title: "Ping Successful!",
         description: `${nodeId} is active and responsive.`,
       });
-      setNodes(nodes.map(n => n.id === nodeId ? { ...n, status: 'active', lastPing: Timestamp.now() } : n));
+      // Simulate update locally
+      setNodes(nodes.map(n => n.id === nodeId ? { ...n, status: 'active', lastPing: new Date().toISOString() } : n));
     }, 2000);
   };
   
@@ -237,8 +208,8 @@ export default function NodesTable() {
                   <div>
                       <p className="text-sm text-muted-foreground">Last Activity</p>
                       <p className="font-semibold">
-                        {node.lastPing && node.lastPing instanceof Timestamp 
-                          ? formatDistanceToNow(node.lastPing.toDate(), { addSuffix: true }) 
+                        {node.lastPing
+                          ? formatDistanceToNow(new Date(node.lastPing), { addSuffix: true }) 
                           : 'Never'}
                       </p>
                   </div>
