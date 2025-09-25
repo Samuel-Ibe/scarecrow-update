@@ -1,15 +1,45 @@
+'use client';
+
+import { useState, useEffect } from 'react';
 import Link from "next/link";
+import { collection, onSnapshot, query, orderBy, limit } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { useAuth } from '@/context/auth-context';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ArrowRight } from "lucide-react";
-import { mockAlerts } from "@/lib/mock-data";
+import { ArrowRight, Loader2 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import type { Alert } from '@/lib/types';
 
 export default function RecentAlerts() {
-  // This component will now use mock data until the Firestore connection is made.
-  const recentAlerts = mockAlerts.slice(0, 5);
+  const { user } = useAuth();
+  const [recentAlerts, setRecentAlerts] = useState<Alert[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!user?.farmId) return;
+
+    setLoading(true);
+    const alertsRef = collection(db, `farms/${user.farmId}/alerts`);
+    const q = query(alertsRef, orderBy('timestamp', 'desc'), limit(5));
+
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+        const alertsData: Alert[] = [];
+        querySnapshot.forEach((doc) => {
+            alertsData.push({ id: doc.id, ...doc.data() } as Alert);
+        });
+        setRecentAlerts(alertsData);
+        setLoading(false);
+    }, (error) => {
+        console.error("Error fetching recent alerts: ", error);
+        setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [user?.farmId]);
+
 
   const getSeverityBadge = (severity: 'low' | 'medium' | 'high') => {
     switch (severity) {
@@ -19,6 +49,8 @@ export default function RecentAlerts() {
         return <Badge variant="outline" className="bg-yellow-400/20 text-yellow-600 border-yellow-400/50">Medium</Badge>;
       case 'high':
         return <Badge variant="destructive">High</Badge>;
+      default:
+        return <Badge>{severity}</Badge>;
     }
   };
 
@@ -29,24 +61,34 @@ export default function RecentAlerts() {
         <CardDescription>A summary of the latest bird detection alerts.</CardDescription>
       </CardHeader>
       <CardContent className="flex-grow">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Node ID</TableHead>
-              <TableHead>Time</TableHead>
-              <TableHead>Severity</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {recentAlerts.map((alert) => (
-              <TableRow key={alert.id}>
-                <TableCell className="font-medium">{alert.nodeId}</TableCell>
-                <TableCell>{formatDistanceToNow(new Date(alert.timestamp), { addSuffix: true })}</TableCell>
-                <TableCell>{getSeverityBadge(alert.severity)}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        {loading ? (
+            <div className="flex h-48 items-center justify-center">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            </div>
+        ) : recentAlerts.length === 0 ? (
+            <div className="flex h-48 items-center justify-center text-muted-foreground">
+                <p>No recent alerts.</p>
+            </div>
+        ) : (
+            <Table>
+            <TableHeader>
+                <TableRow>
+                <TableHead>Node ID</TableHead>
+                <TableHead>Time</TableHead>
+                <TableHead>Severity</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                {recentAlerts.map((alert) => (
+                <TableRow key={alert.id}>
+                    <TableCell className="font-medium">{alert.nodeId}</TableCell>
+                    <TableCell>{formatDistanceToNow(new Date(alert.timestamp), { addSuffix: true })}</TableCell>
+                    <TableCell>{getSeverityBadge(alert.severity)}</TableCell>
+                </TableRow>
+                ))}
+            </TableBody>
+            </Table>
+        )}
       </CardContent>
       <CardFooter>
         <Button asChild className="w-full">

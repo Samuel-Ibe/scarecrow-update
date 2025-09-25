@@ -1,19 +1,58 @@
-
 'use client';
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { mockNodes } from '@/lib/mock-data';
+import { collection, onSnapshot, query } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { useAuth } from "@/context/auth-context";
 import type { Node } from "@/lib/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { HardDrive, CheckCircle, XCircle, BatteryWarning } from "lucide-react";
+import { HardDrive, CheckCircle, XCircle, BatteryWarning, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export default function HealthCards() {
-  // This component will now use mock data until the Firestore connection is made.
-  const totalNodes = mockNodes.length;
-  const activeNodes = mockNodes.filter(n => n.status === 'active').length;
+  const { user } = useAuth();
+  const [nodes, setNodes] = useState<Node[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!user?.farmId) return;
+
+    setLoading(true);
+    const nodesRef = collection(db, `farms/${user.farmId}/nodes`);
+    const q = query(nodesRef);
+
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const nodesData: Node[] = [];
+      querySnapshot.forEach((doc) => {
+        nodesData.push({ id: doc.id, ...doc.data() } as Node);
+      });
+      setNodes(nodesData);
+      setLoading(false);
+    }, (error) => {
+        console.error("Error fetching nodes: ", error);
+        setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [user?.farmId]);
+
+  if (loading) {
+     return (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+                <Card key={i} className="flex h-24 items-center justify-center">
+                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                </Card>
+            ))}
+        </div>
+    )
+  }
+
+  const totalNodes = nodes.length;
+  const activeNodes = nodes.filter(n => n.status === 'active').length;
   const offlineNodes = totalNodes - activeNodes;
-  const lowBatteryNodes = mockNodes.filter(n => n.battery < 20).length;
+  const lowBatteryNodes = nodes.filter(n => n.battery < 20).length;
 
   const stats = [
     { title: "Total Nodes", value: totalNodes, icon: HardDrive, color: "text-primary", borderColor: "border-l-primary", href: "/nodes" },
