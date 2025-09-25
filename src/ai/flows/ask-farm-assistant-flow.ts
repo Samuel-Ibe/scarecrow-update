@@ -16,9 +16,11 @@ import wav from 'wav';
 
 const AskFarmAssistantInputSchema = z.object({
   question: z.string().describe("The user's question about the farm."),
-  location: z.object({
-    latitude: z.number(),
-    longitude: z.number(),
+  farmInfo: z.object({
+    name: z.string().describe("The name of the user's farm."),
+    size: z.string().describe("The size of the farm (e.g., in acres or hectares)."),
+    latitude: z.number().describe("The geographic latitude of the farm."),
+    longitude: z.number().describe("The geographic longitude of the farm."),
   }),
 });
 export type AskFarmAssistantInput = z.infer<typeof AskFarmAssistantInputSchema>;
@@ -41,12 +43,16 @@ const prompt = ai.definePrompt({
   name: 'askFarmAssistantPrompt',
   tools: [getWeatherForecastTool, getSystemStatusTool],
   input: { schema: AskFarmAssistantInputSchema },
-  prompt: `You are a friendly and helpful farm assistant named 'Sentinel'. Your goal is to answer the user's questions about their farm based on the available data from your tools.
+  prompt: `You are a friendly and helpful farm assistant named 'Sentinel'. Your goal is to answer the user's questions about their farm based on the available data from your tools and the farm details provided.
 
   Keep your answers concise and conversational.
 
+  Farm Details:
+  - Name: {{farmInfo.name}}
+  - Size: {{farmInfo.size}}
+  - Location: latitude: {{{farmInfo.latitude}}}, longitude: {{{farmInfo.longitude}}}
+  
   User's question: "{{question}}"
-  Farm location: latitude: {{{location.latitude}}}, longitude: {{{location.longitude}}}.
   `,
 });
 

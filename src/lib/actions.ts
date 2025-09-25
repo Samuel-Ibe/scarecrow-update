@@ -6,6 +6,11 @@ import { predictBirdActivity } from "@/ai/flows/predict-bird-activity";
 import { generateDailyBriefing } from "@/ai/flows/generate-daily-briefing-flow";
 import { askFarmAssistant } from "@/ai/flows/ask-farm-assistant-flow";
 import { mockDetectionFrequency } from "./mock-data";
+import { cookies } from "next/headers";
+import { getAuth } from "firebase-admin/auth";
+import { getFirestore } from "firebase-admin/firestore";
+import { adminApp } from "./firebase-admin";
+
 
 type FormState = {
     message: string | null;
@@ -14,9 +19,33 @@ type FormState = {
     imageUrl?: string | null;
 };
 
+async function getAuthenticatedUser() {
+    try {
+        const sessionCookie = cookies().get("__session")?.value || "";
+        const decodedClaims = await getAuth(adminApp).verifySessionCookie(sessionCookie, true);
+        const userDoc = await getFirestore(adminApp).collection('users').doc(decodedClaims.uid).get();
+        if (!userDoc.exists) {
+            return null;
+        }
+        return { uid: userDoc.id, ...userDoc.data() };
+    } catch (error) {
+        console.warn("Could not verify session cookie. User is likely not authenticated.", error);
+        return null;
+    }
+}
+
+
 // A mock function to get the user's configured farm location.
 // In a real app, this would come from the user's profile in a database.
 async function getFarmLocation() {
+    const user = await getAuthenticatedUser();
+    if (user?.farmInfo?.latitude && user?.farmInfo?.longitude) {
+         return {
+            latitude: parseFloat(user.farmInfo.latitude),
+            longitude: parseFloat(user.farmInfo.longitude),
+        };
+    }
+   
     return {
         latitude: 36.7783, // Default to Fresno, CA
         longitude: -119.4179
@@ -81,8 +110,16 @@ export async function askFarmAssistantAction(
     const newHistory = [...(prevState.history || []), { role: 'user', text: question }];
 
     try {
-        const location = await getFarmLocation();
-        const result = await askFarmAssistant({ question, location });
+        const user = await getAuthenticatedUser();
+
+        const farmInfo = {
+            name: user?.farmInfo?.name || "the user's farm",
+            size: user?.farmInfo?.size || "an unknown size",
+            latitude: user?.farmInfo?.latitude ? parseFloat(user.farmInfo.latitude) : 36.7783,
+            longitude: user?.farmInfo?.longitude ? parseFloat(user.farmInfo.longitude) : -119.4179
+        }
+        
+        const result = await askFarmAssistant({ question, farmInfo });
         
         const assistantMessage = {
             role: 'assistant',

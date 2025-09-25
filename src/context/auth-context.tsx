@@ -45,6 +45,19 @@ interface AuthContextType {
 // -------------------
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+async function setSessionCookie(idToken: string) {
+    await fetch('/api/auth/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken }),
+    });
+}
+
+async function clearSessionCookie() {
+    await fetch('/api/auth/session', { method: 'DELETE' });
+}
+
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -55,8 +68,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
-        // Force refresh the token to get custom claims.
-        await firebaseUser.getIdToken(true);
+        const idToken = await firebaseUser.getIdToken(true);
+        await setSessionCookie(idToken);
         const userRef = doc(db, 'users', firebaseUser.uid);
         const snap = await getDoc(userRef);
 
@@ -75,6 +88,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setUser(newUser);
         }
       } else {
+        await clearSessionCookie();
         setUser(null);
       }
       setLoading(false);
