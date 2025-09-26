@@ -22,7 +22,7 @@ export async function askFarmAssistant(
 
 const prompt = ai.definePrompt({
   name: 'askFarmAssistantPrompt',
-  model: 'googleai/gemini-pro',
+  model: 'googleai/gemini-1.5-flash-latest',
   tools: [getWeatherForecastTool, getSystemStatusTool],
   input: { schema: AskFarmAssistantInputSchema },
   prompt: `You are a friendly and helpful farm assistant named 'Sentinel'. Your goal is to answer the user's questions about their farm based on the available data from your tools.
