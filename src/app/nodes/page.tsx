@@ -10,6 +10,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Loader2, AlertTriangle, CheckCircle, XCircle, BatteryWarning, Thermometer, HardDrive, Cpu, Clock, MapPin, Zap, Activity, Settings, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
 
 interface Node {
   id: string;
@@ -284,180 +286,217 @@ export default function NodesTable() {
         </div>
       </div>
 
-      {/* Nodes Grid */}
-      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-        {nodes.map((node) => (
-          <Card key={node.id} className="group hover:shadow-xl transition-all duration-300 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden">
-            <CardHeader className="pb-4">
-              <div className="flex items-start justify-between">
-                <div className="space-y-2">
-                  <div className="flex items-center gap-3">
-                    {getStatusIcon(node.status)}
-                    <CardTitle className="text-xl font-bold text-slate-900 dark:text-slate-100">
-                      {node.id}
-                    </CardTitle>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    {getHealthBadge(node.health)}
-                    <div className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
-                      <Clock className="h-3 w-3" />
-                      {formatLastPing(node.lastPing)}
-                    </div>
-                  </div>
-                </div>
-                <Button variant="ghost" size="sm" className="opacity-0 group-hover:opacity-100 transition-opacity">
-                  <Settings className="h-4 w-4" />
-                </Button>
-              </div>
-            </CardHeader>
-            
-            <CardContent className="space-y-6">
-              {/* Battery Status */}
-              <div className={cn("rounded-lg p-4 transition-colors", getBatteryBackground(node.battery))}>
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2">
-                    <BatteryWarning className={cn("h-5 w-5", getBatteryColor(node.battery))} />
-                    <span className="font-medium text-slate-700 dark:text-slate-300">Battery</span>
-                  </div>
-                  <span className={cn("font-bold text-lg", getBatteryColor(node.battery))}>
-                    {node.battery}%
-                  </span>
-                </div>
-                <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2">
-                  <div 
-                    className={cn("h-2 rounded-full transition-all duration-500", 
-                      node.battery >= 60 ? "bg-emerald-500" :
-                      node.battery >= 30 ? "bg-amber-500" : "bg-red-500"
-                    )}
-                    style={{ width: `${Math.max(node.battery, 5)}%` }}
-                  />
-                </div>
-              </div>
-
-              {/* Location with Map View */}
-              {node.location && (
-                <div className="bg-slate-50 dark:bg-slate-800/50 rounded-lg p-4">
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-2">
-                      <MapPin className="h-5 w-5 text-blue-500" />
-                      <span className="font-medium text-slate-700 dark:text-slate-300">Location</span>
-                    </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => openLocationOnMap(node.location!.x, node.location!.y, node.id)}
-                      className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:text-blue-300 dark:hover:bg-blue-900/20 transition-colors"
-                    >
-                      <ExternalLink className="h-4 w-4 mr-1" />
-                      View on Map
-                    </Button>
-                  </div>
+      {viewMode === 'grid' ? (
+        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+          {nodes.map((node) => (
+            <Card key={node.id} className="group hover:shadow-xl transition-all duration-300 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden">
+              <CardHeader className="pb-4">
+                <div className="flex items-start justify-between">
                   <div className="space-y-2">
-                    <div className="grid grid-cols-2 gap-4 text-sm">
-                      <div>
-                        <span className="text-slate-500 dark:text-slate-400">Longitude:</span>
-                        <div className="font-mono bg-white dark:bg-slate-900 px-2 py-1 rounded border mt-1">
-                          {node.location.x}°
-                        </div>
-                      </div>
-                      <div>
-                        <span className="text-slate-500 dark:text-slate-400">Latitude:</span>
-                        <div className="font-mono bg-white dark:bg-slate-900 px-2 py-1 rounded border mt-1">
-                          {node.location.y}°
-                        </div>
+                    <div className="flex items-center gap-3">
+                      {getStatusIcon(node.status)}
+                      <CardTitle className="text-xl font-bold text-slate-900 dark:text-slate-100">
+                        {node.id}
+                      </CardTitle>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      {getHealthBadge(node.health)}
+                      <div className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
+                        <Clock className="h-3 w-3" />
+                        {formatLastPing(node.lastPing)}
                       </div>
                     </div>
-                    <div className="text-xs text-slate-400 dark:text-slate-500 pt-2 border-t border-slate-200 dark:border-slate-700">
-                      📍 Click "View on Map" to open in your preferred map application
+                  </div>
+                  <Button variant="ghost" size="sm" className="opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Settings className="h-4 w-4" />
+                  </Button>
+                </div>
+              </CardHeader>
+              
+              <CardContent className="space-y-6">
+                {/* Battery Status */}
+                <div className={cn("rounded-lg p-4 transition-colors", getBatteryBackground(node.battery))}>
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <BatteryWarning className={cn("h-5 w-5", getBatteryColor(node.battery))} />
+                      <span className="font-medium text-slate-700 dark:text-slate-300">Battery</span>
+                    </div>
+                    <span className={cn("font-bold text-lg", getBatteryColor(node.battery))}>
+                      {node.battery}%
+                    </span>
+                  </div>
+                  <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2">
+                    <div 
+                      className={cn("h-2 rounded-full transition-all duration-500", 
+                        node.battery >= 60 ? "bg-emerald-500" :
+                        node.battery >= 30 ? "bg-amber-500" : "bg-red-500"
+                      )}
+                      style={{ width: `${Math.max(node.battery, 5)}%` }}
+                    />
+                  </div>
+                </div>
+
+                {/* Location with Map View */}
+                {node.location && (
+                  <div className="bg-slate-50 dark:bg-slate-800/50 rounded-lg p-4">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-2">
+                        <MapPin className="h-5 w-5 text-blue-500" />
+                        <span className="font-medium text-slate-700 dark:text-slate-300">Location</span>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => openLocationOnMap(node.location!.x, node.location!.y, node.id)}
+                        className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:text-blue-300 dark:hover:bg-blue-900/20 transition-colors"
+                      >
+                        <ExternalLink className="h-4 w-4 mr-1" />
+                        View on Map
+                      </Button>
+                    </div>
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-2 gap-4 text-sm">
+                        <div>
+                          <span className="text-slate-500 dark:text-slate-400">Longitude:</span>
+                          <div className="font-mono bg-white dark:bg-slate-900 px-2 py-1 rounded border mt-1">
+                            {node.location.x}°
+                          </div>
+                        </div>
+                        <div>
+                          <span className="text-slate-500 dark:text-slate-400">Latitude:</span>
+                          <div className="font-mono bg-white dark:bg-slate-900 px-2 py-1 rounded border mt-1">
+                            {node.location.y}°
+                          </div>
+                        </div>
+                      </div>
+                      <div className="text-xs text-slate-400 dark:text-slate-500 pt-2 border-t border-slate-200 dark:border-slate-700">
+                        📍 Click "View on Map" to open in your preferred map application
+                      </div>
                     </div>
                   </div>
-                </div>
-              )}
+                )}
 
-              {/* System Metrics */}
-              {node.metrics && (
-                <div className="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-700">
-                  <h4 className="text-sm font-medium text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                    <Activity className="h-4 w-4" />
-                    System Metrics
-                  </h4>
-                  
-                  <div className="grid grid-cols-2 gap-3">
-                    {node.metrics.cpuTemperature && (
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-1">
-                          <Thermometer className={cn("h-3 w-3", 
-                            node.metrics.cpuTemperature > 70 ? "text-red-500" :
-                            node.metrics.cpuTemperature > 60 ? "text-amber-500" : "text-emerald-500"
-                          )} />
-                          <span className="text-xs text-slate-600 dark:text-slate-400">CPU Temp</span>
+                {/* System Metrics */}
+                {node.metrics && (
+                  <div className="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-700">
+                    <h4 className="text-sm font-medium text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                      <Activity className="h-4 w-4" />
+                      System Metrics
+                    </h4>
+                    
+                    <div className="grid grid-cols-2 gap-3">
+                      {node.metrics.cpuTemperature && (
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-1">
+                            <Thermometer className={cn("h-3 w-3", 
+                              node.metrics.cpuTemperature > 70 ? "text-red-500" :
+                              node.metrics.cpuTemperature > 60 ? "text-amber-500" : "text-emerald-500"
+                            )} />
+                            <span className="text-xs text-slate-600 dark:text-slate-400">CPU Temp</span>
+                          </div>
+                          <span className={cn("text-sm font-medium",
+                            node.metrics.cpuTemperature > 70 ? "text-red-600 dark:text-red-400" :
+                            node.metrics.cpuTemperature > 60 ? "text-amber-600 dark:text-amber-400" : 
+                            "text-emerald-600 dark:text-emerald-400"
+                          )}>
+                            {node.metrics.cpuTemperature}°C
+                          </span>
                         </div>
-                        <span className={cn("text-sm font-medium",
-                          node.metrics.cpuTemperature > 70 ? "text-red-600 dark:text-red-400" :
-                          node.metrics.cpuTemperature > 60 ? "text-amber-600 dark:text-amber-400" : 
-                          "text-emerald-600 dark:text-emerald-400"
-                        )}>
-                          {node.metrics.cpuTemperature}°C
-                        </span>
-                      </div>
-                    )}
+                      )}
 
-                    {node.metrics.diskUsage && (
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-1">
-                          <HardDrive className={cn("h-3 w-3",
-                            node.metrics.diskUsage > 90 ? "text-red-500" :
-                            node.metrics.diskUsage > 80 ? "text-amber-500" : "text-emerald-500"
-                          )} />
-                          <span className="text-xs text-slate-600 dark:text-slate-400">Storage</span>
+                      {node.metrics.diskUsage && (
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-1">
+                            <HardDrive className={cn("h-3 w-3",
+                              node.metrics.diskUsage > 90 ? "text-red-500" :
+                              node.metrics.diskUsage > 80 ? "text-amber-500" : "text-emerald-500"
+                            )} />
+                            <span className="text-xs text-slate-600 dark:text-slate-400">Storage</span>
+                          </div>
+                          <span className={cn("text-sm font-medium",
+                            node.metrics.diskUsage > 90 ? "text-red-600 dark:text-red-400" :
+                            node.metrics.diskUsage > 80 ? "text-amber-600 dark:text-amber-400" : 
+                            "text-emerald-600 dark:text-emerald-400"
+                          )}>
+                            {node.metrics.diskUsage}%
+                          </span>
                         </div>
-                        <span className={cn("text-sm font-medium",
-                          node.metrics.diskUsage > 90 ? "text-red-600 dark:text-red-400" :
-                          node.metrics.diskUsage > 80 ? "text-amber-600 dark:text-amber-400" : 
-                          "text-emerald-600 dark:text-emerald-400"
-                        )}>
-                          {node.metrics.diskUsage}%
-                        </span>
-                      </div>
-                    )}
+                      )}
 
-                    {node.metrics.memoryUsage && (
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-1">
-                          <Cpu className={cn("h-3 w-3",
-                            node.metrics.memoryUsage > 85 ? "text-red-500" :
-                            node.metrics.memoryUsage > 70 ? "text-amber-500" : "text-emerald-500"
-                          )} />
-                          <span className="text-xs text-slate-600 dark:text-slate-400">Memory</span>
+                      {node.metrics.memoryUsage && (
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-1">
+                            <Cpu className={cn("h-3 w-3",
+                              node.metrics.memoryUsage > 85 ? "text-red-500" :
+                              node.metrics.memoryUsage > 70 ? "text-amber-500" : "text-emerald-500"
+                            )} />
+                            <span className="text-xs text-slate-600 dark:text-slate-400">Memory</span>
+                          </div>
+                          <span className={cn("text-sm font-medium",
+                            node.metrics.memoryUsage > 85 ? "text-red-600 dark:text-red-400" :
+                            node.metrics.memoryUsage > 70 ? "text-amber-600 dark:text-amber-400" : 
+                            "text-emerald-600 dark:text-emerald-400"
+                          )}>
+                            {node.metrics.memoryUsage}%
+                          </span>
                         </div>
-                        <span className={cn("text-sm font-medium",
-                          node.metrics.memoryUsage > 85 ? "text-red-600 dark:text-red-400" :
-                          node.metrics.memoryUsage > 70 ? "text-amber-600 dark:text-amber-400" : 
-                          "text-emerald-600 dark:text-emerald-400"
-                        )}>
-                          {node.metrics.memoryUsage}%
-                        </span>
-                      </div>
-                    )}
+                      )}
 
-                    {node.metrics.uptime && (
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-1">
-                          <Zap className="h-3 w-3 text-blue-500" />
-                          <span className="text-xs text-slate-600 dark:text-slate-400">Uptime</span>
+                      {node.metrics.uptime && (
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-1">
+                            <Zap className="h-3 w-3 text-blue-500" />
+                            <span className="text-xs text-slate-600 dark:text-slate-400">Uptime</span>
+                          </div>
+                          <span className="text-sm font-medium text-blue-600 dark:text-blue-400">
+                            {Math.floor(node.metrics.uptime)}h
+                          </span>
                         </div>
-                        <span className="text-sm font-medium text-blue-600 dark:text-blue-400">
-                          {Math.floor(node.metrics.uptime)}h
-                        </span>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+                )}
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <Card>
+          <CardContent className="pt-6">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Node ID</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Health</TableHead>
+                  <TableHead>Battery</TableHead>
+                  <TableHead>Last Ping</TableHead>
+                  <TableHead>Location</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {nodes.map((node) => (
+                  <TableRow key={node.id}>
+                    <TableCell className="font-medium">{node.id}</TableCell>
+                    <TableCell>{getStatusIcon(node.status)} <span className="ml-2 capitalize">{node.status}</span></TableCell>
+                    <TableCell>{getHealthBadge(node.health)}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <BatteryWarning className={cn("h-4 w-4", getBatteryColor(node.battery))} />
+                        <span className={cn(getBatteryColor(node.battery))}>{node.battery}%</span>
+                      </div>
+                    </TableCell>
+                    <TableCell>{formatLastPing(node.lastPing)}</TableCell>
+                    <TableCell>
+                      {node.location ? `(${node.location.x}, ${node.location.y})` : 'N/A'}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }
