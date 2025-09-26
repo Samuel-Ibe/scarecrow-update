@@ -36,7 +36,7 @@ export default function ActivitySlideshow() {
   const currentChart = chartComponents[currentIndex];
 
   return (
-      <Card>
+      <Card className="h-full">
         <CardHeader>
             <div className="flex justify-between items-start">
                 <div>

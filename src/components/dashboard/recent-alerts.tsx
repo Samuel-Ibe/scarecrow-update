@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -70,7 +71,7 @@ export default function RecentAlerts() {
   };
 
   return (
-    <Card className="flex flex-col h-full bg-card/80">
+    <Card className="flex flex-col h-full">
       <CardHeader>
         <CardTitle>Recent Alerts</CardTitle>
         <CardDescription>A summary of the latest bird detection alerts.</CardDescription>
@@ -81,7 +82,7 @@ export default function RecentAlerts() {
                 <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
             </div>
         ) : error ? (
-             <div className="flex h-48 items-center justify-center text-destructive-foreground/80 text-center p-4">
+             <div className="flex h-48 items-center justify-center text-destructive text-center p-4">
                 <p>{error}</p>
             </div>
         ) : recentAlerts.length === 0 ? (

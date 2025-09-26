@@ -10,20 +10,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import DailyBriefing from "@/components/dashboard/daily-briefing";
 import { useAuth } from "@/context/auth-context";
 import imageData from '@/lib/placeholder-images.json';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import BirdDetectionFrequencyChart from "@/components/activity/bird-detection-frequency-chart";
-import NodeActivationChart from "@/components/activity/node-activation-chart";
-import DeterrentResponseChart from "@/components/activity/deterrent-response-chart";
-import FalseAlertRateChart from "@/components/activity/false-alert-rate-chart";
-import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
+import ActivitySlideshow from "@/components/dashboard/activity-slideshow";
 
 export default function DashboardPage() {
   const { user } = useAuth();
-  const router = useRouter();
-
+  
   if (user?.role === 'admin') {
-    // Admins should be redirected, but this is a fallback.
+    // Admins should be redirected by the layout, but this is a fallback.
     return (
        <div className="flex min-h-screen w-full items-center justify-center bg-background">
         <Loader2 className="h-10 w-10 animate-spin text-primary" />
@@ -32,41 +26,46 @@ export default function DashboardPage() {
   }
   
   return (
-    <div className="relative flex flex-col min-h-full -m-4 sm:-m-6 lg:-m-8">
-       <Image
-          src={imageData.agritech}
-          alt="Smart farm background"
-          fill
-          className="object-cover -z-10 brightness-[0.2]"
-          data-ai-hint="agritech background"
-        />
+    <div className="flex flex-col gap-8">
+        <div className="relative h-64 w-full rounded-2xl overflow-hidden">
+            <Image
+                src={imageData.agritech}
+                alt="Smart farm background"
+                fill
+                className="object-cover"
+                data-ai-hint="agritech background"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-black/20" />
+            <div className="absolute bottom-0 left-0 p-8 text-white">
+                <h1 className="text-4xl font-bold tracking-tight">Welcome, {user?.name || 'Farmer'}!</h1>
+                <p className="mt-2 max-w-2xl text-lg text-neutral-200">
+                    Here's what's happening on your farm today.
+                </p>
+            </div>
+        </div>
 
-      <div className="relative z-10 flex flex-col gap-8 p-4 sm:p-6 lg:p-8 text-white">
-        <PageHeader
-          title="Dashboard"
-          description="An overview of your farm's status and bird activity."
-          isDashboard={true}
-        />
-
-        <Suspense fallback={<Skeleton className="h-24 w-full bg-black/20" />}>
+        <Suspense fallback={<Skeleton className="h-24 w-full" />}>
           <HealthCards />
         </Suspense>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <>
-              <div className="lg:col-span-1">
-                <Suspense fallback={<Skeleton className="h-[450px] w-full bg-black/20" />}>
-                  <DailyBriefing />
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
+            <div className="xl:col-span-2">
+                <Suspense fallback={<Skeleton className="h-[450px] w-full" />}>
+                    <ActivitySlideshow />
                 </Suspense>
-              </div>
-              <div className="lg:col-span-1">
-                <Suspense fallback={<Skeleton className="h-[450px] w-full bg-black/20" />}>
-                  <RecentAlerts />
+            </div>
+            <div className="xl:col-span-1 flex flex-col gap-8">
+                <Suspense fallback={<Skeleton className="h-[450px] w-full" />}>
+                    <DailyBriefing />
                 </Suspense>
-              </div>
-            </>
+            </div>
         </div>
-      </div>
+
+        <div className="grid grid-cols-1">
+            <Suspense fallback={<Skeleton className="h-[450px] w-full" />}>
+                <RecentAlerts />
+            </Suspense>
+        </div>
     </div>
   );
 }

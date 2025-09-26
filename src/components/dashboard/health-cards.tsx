@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from "react";
@@ -48,7 +49,7 @@ export default function HealthCards() {
      return (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
-                <Card key={i} className="flex h-24 items-center justify-center bg-card/80">
+                <Card key={i} className="flex h-24 items-center justify-center">
                     <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                 </Card>
             ))}
@@ -59,12 +60,12 @@ export default function HealthCards() {
   if (error) {
     return (
         <div className="md:col-span-2 lg:col-span-4">
-            <Card className="bg-destructive/20 border-destructive">
+            <Card className="bg-destructive/10 border-destructive">
                 <CardHeader>
                     <CardTitle className="text-destructive">Error Loading Node Data</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <p className="text-destructive-foreground">{error}</p>
+                    <p>{error}</p>
                 </CardContent>
             </Card>
         </div>
@@ -87,7 +88,7 @@ export default function HealthCards() {
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
       {stats.map((stat) => (
         <Link href={stat.href} key={stat.title} className="block">
-          <Card className={cn("transition-all hover:shadow-lg hover:-translate-y-1 h-full border-l-4 bg-card/80", stat.borderColor)}>
+          <Card className={cn("transition-all hover:shadow-lg hover:-translate-y-1 h-full border-l-4", stat.borderColor)}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
               <stat.icon className={cn("h-4 w-4 text-muted-foreground", stat.color)} />
