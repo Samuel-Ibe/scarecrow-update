@@ -205,9 +205,6 @@ export default function SettingsPage() {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between">
                 <CardTitle>Farm Information</CardTitle>
-                <Button variant="outline" size="sm" onClick={() => isEditingFarmInfo ? handleSaveFarmInfo() : setIsEditingFarmInfo(true)}>
-                  {isEditingFarmInfo ? 'Save' : 'Edit'}
-                </Button>
               </CardHeader>
               <CardContent className="space-y-4">
                 {isEditingFarmInfo ? (
