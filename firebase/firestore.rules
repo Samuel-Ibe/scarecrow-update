@@ -3,22 +3,41 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Users can only read/update their own user document.
-    // Admins can read/write any user document.
+    // Helper function to check for admin role
+    function isAdmin() {
+      return request.auth.token.role == 'admin';
+    }
+
+    // Rules for the 'users' collection
     match /users/{userId} {
-      allow read, update: if request.auth.uid == userId || request.auth.token.role == 'admin';
-      allow create, delete: if request.auth.token.role == 'admin';
+      // Admins can read/write any user document.
+      allow read, write: if isAdmin();
+      // Authenticated users can read/update their own document.
+      allow read, update: if request.auth.uid == userId;
     }
-
-    // Admins can manage all farm documents.
+    
+    // Admins need list access to the entire collection to populate the admin table.
+    match /users {
+      allow list: if isAdmin();
+    }
+    
+    // Rules for the 'farms' collection
     match /farms/{farmId} {
-      allow read, write: if request.auth.token.role == 'admin';
+        // Admins can read/write any farm document
+        allow read, write: if isAdmin();
+    }
+    
+    // Admins need list access to see all farms if ever required.
+    match /farms {
+        allow list: if isAdmin();
     }
 
-    // Authenticated users can read/write to subcollections of the farm they own.
-    // This allows nodes to report data and users to view it.
-    match /farms/{farmId}/{subcollection}/{docId} {
-      allow read, write: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.farmId == farmId;
+
+    // Rules for all subcollections under a farm (nodes, alerts, logs)
+    match /farms/{farmId}/{document=**} {
+        // Admins can read/write anything in any farm
+        // Authenticated users can read/write documents if they are assigned to that farm
+        allow read, write: if isAdmin() || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.farmId == farmId;
     }
   }
 }

@@ -13,3 +13,5 @@ initializeApp();
 
 // Export all functions from their respective files
 export * from "./callable/app-functions";
+export * from './api/node-comms';
+export * from './triggers/firestore-triggers';
