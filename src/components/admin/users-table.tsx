@@ -45,7 +45,6 @@ export default function UsersTable() {
   const getRoleBadge = (role: User['role']) => {
     const variants = {
       admin: "bg-purple-100 text-purple-800 dark:bg-purple-900/50 dark:text-purple-300",
-      viewer: "bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-300",
       farmer: "bg-teal-100 text-teal-800 dark:bg-teal-900/50 dark:text-teal-300",
       device: "bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300"
     };
