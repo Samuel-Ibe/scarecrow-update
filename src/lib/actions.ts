@@ -16,7 +16,6 @@ type FormState = {
     message: string | null;
     result?: any;
     history?: any[];
-    imageUrl?: string | null;
 };
 
 async function getAuthenticatedUser() {
@@ -110,16 +109,9 @@ export async function askFarmAssistantAction(
     const newHistory = [...(prevState.history || []), { role: 'user', text: question }];
 
     try {
-        const user = await getAuthenticatedUser();
-
-        const farmInfo = {
-            name: user?.farmInfo?.name || "the user's farm",
-            size: user?.farmInfo?.size || "an unknown size",
-            latitude: user?.farmInfo?.latitude ? parseFloat(user.farmInfo.latitude) : 36.7783,
-            longitude: user?.farmInfo?.longitude ? parseFloat(user.farmInfo.longitude) : -119.4179
-        }
+        const location = await getFarmLocation();
         
-        const result = await askFarmAssistant({ question, farmInfo });
+        const result = await askFarmAssistant({ question, location });
         
         const assistantMessage = {
             role: 'assistant',
