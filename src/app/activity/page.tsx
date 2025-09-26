@@ -5,7 +5,6 @@ import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import WeatherForecast from "@/components/activity/weather-forecast";
-import BirdActivityPredictor from "@/components/activity/bird-activity-predictor";
 
 export default function ActivityPage() {
   return (
@@ -39,9 +38,6 @@ export default function ActivityPage() {
         </Card>
         <Suspense fallback={<Skeleton className="h-[450px]" />}>
           <WeatherForecast />
-        </Suspense>
-        <Suspense fallback={<Skeleton className="h-[450px]" />}>
-          <BirdActivityPredictor />
         </Suspense>
       </div>
     </div>
