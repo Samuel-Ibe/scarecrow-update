@@ -1,10 +1,8 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { collection, onSnapshot, doc, getDoc, getDocs } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
 import {
   Table,
   TableBody,
@@ -27,63 +25,13 @@ import {
 import { MoreHorizontal, Loader2 } from "lucide-react";
 import type { User } from '@/lib/types';
 import { format } from 'date-fns';
+import { mockUsers, type MockUser } from '@/lib/admin-mock-data';
 
-type UserWithFarmData = User & {
-  lastLogin?: string; // lastLogin is not in our User model from Firestore
-  farmName: string;
-  nodes: number;
-};
 
 export default function UsersTable() {
   const router = useRouter();
-  const [users, setUsers] = useState<UserWithFarmData[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    setLoading(true);
-    const usersRef = collection(db, 'users');
-
-    const unsubscribe = onSnapshot(usersRef, async (usersSnapshot) => {
-      const usersData: UserWithFarmData[] = await Promise.all(
-        usersSnapshot.docs.map(async (userDoc) => {
-          const user = userDoc.data() as User;
-          
-          let farmName = 'N/A';
-          let nodes = 0;
-
-          if (user.farmId) {
-            try {
-              const farmRef = doc(db, 'farms', user.farmId);
-              const farmSnap = await getDoc(farmRef);
-              if (farmSnap.exists()) {
-                farmName = farmSnap.data().name || 'Unnamed Farm';
-              }
-
-              const nodesRef = collection(db, `farms/${user.farmId}/nodes`);
-              const nodesSnap = await getDocs(nodesRef);
-              nodes = nodesSnap.size;
-            } catch (e) {
-                console.error(`Could not fetch farm details for user ${user.uid}`, e);
-            }
-          }
-
-          return {
-            ...user,
-            // lastLogin is not available in Firestore auth/user docs by default
-            // This would require a custom solution like a Cloud Function trigger.
-            // For now, we'll display a placeholder.
-            lastLogin: userDoc.metadata.hasPendingWrites ? new Date().toISOString() : undefined,
-            farmName,
-            nodes,
-          };
-        })
-      );
-      setUsers(usersData);
-      setLoading(false);
-    });
-
-    return () => unsubscribe();
-  }, []);
+  const [users, setUsers] = useState<MockUser[]>(mockUsers);
+  const [loading, setLoading] = useState(false);
 
   const handleEditUser = (userId: string) => {
     router.push(`/admin/users/${userId}/edit`);
