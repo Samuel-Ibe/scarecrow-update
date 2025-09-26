@@ -29,8 +29,8 @@ export default function BirdActivityPredictor() {
     <Card className="flex flex-col h-full">
       <form action={dispatch} className="flex flex-col h-full">
         <CardHeader>
-          <CardTitle>Bird Activity Prediction</CardTitle>
-          <CardDescription>Analyzes recent detection frequency to predict future activity.</CardDescription>
+          <CardTitle>AI Bird Activity Forecast</CardTitle>
+          <CardDescription>Get an AI-powered prediction of future bird activity.</CardDescription>
         </CardHeader>
         <CardContent className="flex-grow space-y-4">
           <p className="text-sm text-muted-foreground">
