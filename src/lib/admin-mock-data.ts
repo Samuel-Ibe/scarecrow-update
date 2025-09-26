@@ -21,7 +21,7 @@ export const mockUsers: MockUser[] = [
     {
         uid: "user456",
         name: "Jane Farmer",
-        email: "jane.farmer@example.com",
+        email: "jane.farmer@gmail.com",
         role: "viewer",
         lastLogin: "2025-06-25T10:30:00.000Z",
         farmName: "Green Valley Farms",
@@ -30,7 +30,7 @@ export const mockUsers: MockUser[] = [
     {
         uid: "user789",
         name: "John Appleseed",
-        email: "john.a@example.com",
+        email: "john.a@outlook.com",
         role: "viewer",
         lastLogin: "2025-06-24T18:00:00.000Z",
         farmName: "Sunny Side Acres",
@@ -39,7 +39,7 @@ export const mockUsers: MockUser[] = [
     {
         uid: "user101",
         name: "Peter Williams",
-        email: "peter.w@example.com",
+        email: "peter.w@gmail.com",
         role: "viewer",
         lastLogin: "2025-06-25T08:15:00.000Z",
         farmName: "Willow Creek",
