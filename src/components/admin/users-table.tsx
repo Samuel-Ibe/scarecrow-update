@@ -34,11 +34,15 @@ export default function UsersTable() {
   const [loading, setLoading] = useState(false);
 
   const handleEditUser = (userId: string) => {
+    // In a real app, this would fetch user data and show a form
+    // For this mock, we'll just navigate to a conceptual edit page
     router.push(`/admin/users/${userId}/edit`);
+    console.log(`Editing user ${userId}`);
   };
 
   const handleDeactivateUser = (userId: string) => {
-    // In a real app, this would make an API call to disable the user
+    // Simulate deactivating a user by removing them from the local state
+    setUsers(users.filter(user => user.uid !== userId));
     console.log(`Deactivating user ${userId}`);
   };
 

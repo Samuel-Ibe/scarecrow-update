@@ -16,7 +16,7 @@ export default function AdminUsersPage() {
         title="User Management"
         description="Add, edit, and manage all users in the system."
       >
-        <Button onClick={() => router.push('/admin/users/create')}>Add User</Button>
+        <Button onClick={() => console.log('Add user clicked. In a real app, this would open a dialog.')}>Add User</Button>
       </PageHeader>
       <Suspense fallback={<Skeleton className="h-96" />}>
         <UsersTable />
