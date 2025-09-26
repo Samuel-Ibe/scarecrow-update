@@ -15,7 +15,7 @@ export async function identifyPest(input: IdentifyPestInput): Promise<IdentifyPe
 
 const prompt = ai.definePrompt({
   name: 'identifyPestPrompt',
-  model: 'googleai/gemini-1.5-flash-latest',
+  model: 'googleai/gemini-2.5-flash',
   input: {schema: IdentifyPestInputSchema},
   output: {schema: IdentifyPestOutputSchema},
   prompt: `You are an expert agricultural entomologist and botanist. Your task is to identify a potential pest from an image and user-provided notes.
