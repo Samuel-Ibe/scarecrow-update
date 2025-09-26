@@ -19,6 +19,16 @@ export const mockUsers: MockUser[] = [
         nodes: 0,
     },
     {
+        uid: "userSamIbe",
+        name: "Samuel Ibe",
+        email: "samuelibe200@gmail.com",
+        role: "farmer",
+        lastLogin: "2025-06-26T09:00:00.000Z",
+        farmName: "Ibe Family Fields",
+        nodes: 6,
+        farmId: "farm_sam_ibe"
+    },
+    {
         uid: "user456",
         name: "Jane Farmer",
         email: "jane.farmer@gmail.com",
