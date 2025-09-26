@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from "react";
@@ -239,25 +240,25 @@ export default function NodesTable() {
   return (
     <div className="space-y-6">
       {/* Header with Stats and Controls */}
-      <div className="bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl p-6 text-white shadow-lg">
+      <div className="bg-card rounded-xl p-6 shadow-lg border">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h2 className="text-2xl font-bold mb-2">Node Overview</h2>
-            <div className="flex items-center gap-6 text-blue-100">
+            <div className="flex items-center gap-6 text-muted-foreground">
               <div className="flex items-center gap-2">
-                <CheckCircle className="h-4 w-4" />
+                <CheckCircle className="h-4 w-4 text-green-500" />
                 <span className="text-sm">
                   {nodes.filter(n => n.status === 'active').length} Active
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <XCircle className="h-4 w-4" />
+                <XCircle className="h-4 w-4 text-red-500" />
                 <span className="text-sm">
                   {nodes.filter(n => n.status !== 'active').length} Offline
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <BatteryWarning className="h-4 w-4" />
+                <BatteryWarning className="h-4 w-4 text-yellow-500" />
                 <span className="text-sm">
                   {nodes.filter(n => n.battery < 20).length} Low Battery
                 </span>
@@ -266,18 +267,16 @@ export default function NodesTable() {
           </div>
           <div className="flex gap-2">
             <Button 
-              variant={viewMode === 'grid' ? 'secondary' : 'ghost'} 
+              variant={viewMode === 'grid' ? 'default' : 'ghost'} 
               size="sm"
               onClick={() => setViewMode('grid')}
-              className="bg-white/20 hover:bg-white/30 text-white border-white/20"
             >
               Grid View
             </Button>
             <Button 
-              variant={viewMode === 'table' ? 'secondary' : 'ghost'} 
+              variant={viewMode === 'table' ? 'default' : 'ghost'} 
               size="sm"
               onClick={() => setViewMode('table')}
-              className="bg-white/20 hover:bg-white/30 text-white border-white/20"
             >
               Table View
             </Button>
