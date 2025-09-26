@@ -1,17 +1,20 @@
 
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
+import { doc, getDoc, updateDoc, setDoc } from "firebase/firestore";
+import { db } from '@/lib/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
-import type { MockUser } from '@/lib/admin-mock-data';
+import type { User } from '@/lib/types';
+import { Loader2 } from 'lucide-react';
 
 const FarmSchema = z.object({
   name: z.string().min(1, { message: "Farm name is required." }),
@@ -21,7 +24,7 @@ const FarmSchema = z.object({
 });
 
 interface EditUserFarmFormProps {
-  user: MockUser;
+  user: User;
 }
 
 export default function EditUserFarmForm({ user }: EditUserFarmFormProps) {
@@ -31,25 +34,79 @@ export default function EditUserFarmForm({ user }: EditUserFarmFormProps) {
   const form = useForm<z.infer<typeof FarmSchema>>({
     resolver: zodResolver(FarmSchema),
     defaultValues: {
-      name: user.farmInfo?.name || '',
-      size: user.farmInfo?.size || '',
-      latitude: user.farmInfo?.latitude || '',
-      longitude: user.farmInfo?.longitude || '',
+      name: '',
+      size: '',
+      latitude: '',
+      longitude: '',
     },
   });
 
-  const onSubmit = (data: z.infer<typeof FarmSchema>) => {
-    // In a real app, you would make an API call to update the database.
-    // Here, we'll just show a toast and navigate back.
-    console.log("Updating farm details for user:", user.uid, "with data:", data);
+  const { formState: { isSubmitting }, reset } = form;
 
-    toast({
-      title: "Farm Details Updated",
-      description: `Farm information for ${user.name} has been saved.`,
-    });
+  useEffect(() => {
+    if (user.farmId) {
+      const farmRef = doc(db, 'farms', user.farmId);
+      getDoc(farmRef).then(farmSnap => {
+        if (farmSnap.exists()) {
+          const farmData = farmSnap.data();
+          reset({
+            name: farmData.name || '',
+            // Ensure values are strings for the form
+            size: String(farmData.size || ''),
+            latitude: String(farmData.latitude || ''),
+            longitude: String(farmData.longitude || ''),
+          });
+        }
+      });
+    } else if (user.farmInfo) {
+        reset({
+            name: user.farmInfo.name,
+            size: user.farmInfo.size,
+            latitude: user.farmInfo.latitude,
+            longitude: user.farmInfo.longitude,
+        });
+    }
+  }, [user, reset]);
 
-    // Navigate back to the users list after successful submission
-    router.push('/admin/users');
+
+  const onSubmit = async (data: z.infer<typeof FarmSchema>) => {
+    if (!user.farmId) {
+        toast({
+            variant: "destructive",
+            title: "Error",
+            description: "This user is not associated with a farm.",
+        });
+        return;
+    }
+
+    try {
+        const farmRef = doc(db, 'farms', user.farmId);
+        // The form data is all strings, but you might want to store lat/lon as numbers
+        const updateData = {
+          name: data.name,
+          size: data.size,
+          latitude: parseFloat(data.latitude) || 0,
+          longitude: parseFloat(data.longitude) || 0,
+        };
+
+        await setDoc(farmRef, updateData, { merge: true });
+
+        toast({
+            title: "Farm Details Updated",
+            description: `Farm information for ${user.name} has been saved.`,
+        });
+
+        router.push('/admin/users');
+        router.refresh();
+
+    } catch (error) {
+        console.error("Failed to update farm details:", error);
+        toast({
+            variant: "destructive",
+            title: "Update Failed",
+            description: "An error occurred while saving the farm details.",
+        });
+    }
   };
 
   return (
@@ -119,8 +176,11 @@ export default function EditUserFarmForm({ user }: EditUserFarmFormProps) {
             </div>
           </CardContent>
           <CardFooter className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => router.back()}>Cancel</Button>
-            <Button type="submit">Save Changes</Button>
+            <Button variant="outline" type="button" onClick={() => router.back()}>Cancel</Button>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Save Changes
+            </Button>
           </CardFooter>
         </form>
       </Form>
