@@ -34,8 +34,7 @@ async function getAuthenticatedUser() {
 }
 
 
-// A mock function to get the user's configured farm location.
-// In a real app, this would come from the user's profile in a database.
+// Gets the user's configured farm location from their user profile.
 async function getFarmLocation() {
     const user = await getAuthenticatedUser();
     if (user?.farmInfo?.latitude && user?.farmInfo?.longitude) {
@@ -45,6 +44,7 @@ async function getFarmLocation() {
         };
     }
    
+    // Fallback to a default location if not configured
     return {
         latitude: 36.7783, // Default to Fresno, CA
         longitude: -119.4179
